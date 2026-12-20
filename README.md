@@ -2,7 +2,25 @@
 
 Learn a language by reading real text in it. Fluent tracks the words you know and shows English only for what's above your level, so the English shrinks as you learn. Everything runs in your browser: no account, no server.
 
-> **Status: early, in transition.** Fluent is moving from a hosted web app to an open-source browser extension. The web app currently holds the saved-words dictionary, flashcards and settings; the reading features arrive with the extension. See [ROADMAP.md](ROADMAP.md).
+> **Status: early.** Fluent is a browser extension for Chrome and Firefox (Manifest V3). See [ROADMAP.md](ROADMAP.md).
+
+## Using the extension
+
+1. Build it: `pnpm ext:build` (Chrome) or `pnpm ext:build:firefox`.
+2. Load it unpacked: Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → `.output/chrome-mv3`. Firefox → `about:debugging` → This Firefox → **Load Temporary Add-on** → `.output/firefox-mv3/manifest.json`.
+3. On a page in your target language, click the Fluent toolbar icon and turn on **On this site**. Fluent asks for access to that site only.
+
+Words are tinted by status: blue = new, orange (fading) = learning 1–4, no tint = known or ignored. The toolbar badge shows the share of words on the page you know.
+
+| Action | How |
+|---|---|
+| Look up a word | Click it (inside a link: Alt/Option+click, so plain clicks still follow the link) |
+| Set status | `1`–`4` learning, `k` known, `i` ignore (on the open card or the word under the mouse) |
+| Save to your words | `s` or the card's Save button; saved words appear in flashcards |
+| English for new words | Toolbar popup → **English support** (off by default; uses online translation) |
+| Saved words, flashcards, settings, backups | Toolbar popup → **Saved words & flashcards** |
+
+Turning a site off reloads the page and gives back the site access.
 
 ## Quickstart
 
@@ -13,20 +31,24 @@ $ pnpm dev
 
 | Command | What it does |
 |---|---|
-| `pnpm dev` | Start the dev server |
-| `pnpm build` | Production build into `dist/` |
-| `pnpm test` | Run unit tests (`node --test`) |
+| `pnpm ext:dev` / `pnpm ext:dev:firefox` | Extension dev mode (WXT opens a browser with it loaded) |
+| `pnpm ext:build` / `pnpm ext:build:firefox` | Build the extension into `.output/` |
+| `pnpm ext:zip` | Zip both builds for store upload |
+| `pnpm ext:lint:firefox` | Build for Firefox and run `web-ext lint` |
+| `pnpm dev` / `pnpm build` | Standalone web version of the saved-words app (development aid) |
+| `pnpm test` | Unit tests (`node --test`) |
+| `pnpm test:e2e` | Builds the extension and drives it in Chromium with Playwright |
 | `pnpm lint` | Lint with Biome |
 
 Requires Node 22+ and pnpm (version pinned in `package.json`). The Japanese tokenizer dictionary (about 17 MB) is served from `node_modules` in development and copied into `dist/kuromoji-dict/` on build.
 
 ## Where your data lives
 
-Profile, saved words, flashcard progress and word statuses are stored in your browser's IndexedDB (database `fluent`). Clearing site data deletes them, so use **Settings → Data → Export backup** to save a JSON copy; **Import backup** merges one back in. Data from older versions kept in `localStorage` is moved over automatically on first load.
+Profile, saved words, flashcard progress and word statuses are stored in the extension's IndexedDB (database `fluent`); pages you read never get access to it. The standalone web version keeps its own separate copy. Clearing site data deletes them, so use **Settings → Data → Export backup** to save a JSON copy; **Import backup** merges one back in. Data from older versions kept in `localStorage` is moved over automatically on first load.
 
 ## Translation
 
-Word translations call free public services (Lingva, MyMemory, LibreTranslate) directly from your browser, with caching and a circuit breaker. These services have no uptime guarantee. Endpoints are set in `config/translationMappings.json`.
+Word lookups and English support use free public translation services (Lingva, MyMemory, LibreTranslate), called from the extension's background. **The word you look up is sent to these services**; nothing else from the page is. They have no uptime guarantee. Offline dictionary packs are planned (roadmap Phase 4). Endpoints are set in `config/translationMappings.json`.
 
 Optional environment variables (Vite, set in `.env.local`):
 
@@ -40,7 +62,10 @@ Optional environment variables (Vite, set in `.env.local`):
 
 | Path | Contents |
 |---|---|
-| `src/components/` | React UI (dictionary, flashcards, onboarding, settings) |
+| `extension/entrypoints/` | Extension: background (storage, tokenizer, lookups), content script, popup, options |
+| `extension/lib/` | Messages, per-site settings, word card, page-text helpers |
+| `e2e/` | Playwright test that loads the built extension |
+| `src/components/` | React UI (dictionary, flashcards, onboarding, settings); the extension's options page |
 | `src/engine/` | Language plugins, word statuses, difficulty, mixing, dictionary packs, IndexedDB storage (no React) |
 | `src/services/` | Translation pipeline, app-facing storage, pronunciation, speech-to-text |
 | `src/lib/wordDatabase.js` | Older word lookup used by the dictionary's translation cache |

@@ -60,3 +60,9 @@ jspm_packages/
 # Vite
 .vite
 .aider*
+
+# WXT
+.output
+.wxt
+test-results
+playwright-report

@@ -7,14 +7,23 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test \"src/**/__tests__/*.test.js\"",
+    "test": "node --test \"src/**/__tests__/*.test.js\" \"extension/**/__tests__/*.test.js\"",
     "lint": "biome lint .",
     "lint:fix": "biome lint --write .",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "check": "biome check .",
     "check:fix": "biome check --write .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "ext:dev": "wxt",
+    "ext:dev:firefox": "wxt -b firefox",
+    "ext:build": "wxt build",
+    "ext:build:firefox": "wxt build -b firefox",
+    "ext:zip": "wxt zip && wxt zip -b firefox",
+    "postinstall": "wxt prepare",
+    "ext:build:e2e": "FLUENT_E2E=1 wxt build",
+    "test:e2e": "pnpm ext:build:e2e && playwright test",
+    "ext:lint:firefox": "wxt build -b firefox && web-ext lint --source-dir .output/firefox-mv3"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.13",
@@ -38,6 +47,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.2.4",
     "@eslint/js": "^9.25.0",
+    "@playwright/test": "^1.66.1",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
@@ -50,7 +60,9 @@
     "lint-staged": "^15.5.2",
     "prettier": "^3.6.2",
     "tw-animate-css": "^1.2.9",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "web-ext": "^10.10.0",
+    "wxt": "^0.21.5"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,json}": [

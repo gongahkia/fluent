@@ -49,6 +49,8 @@ Firebase was replaced by a local-storage adapter with the same API (`src/service
 - **Translation**: dictionary first; optional online sentence fallback reusing `translationProviders.js`, circuit breaker and cache (off by default, sends text off-device)
 
 ## Phase 2: Extension MVP
+**Status: done, not yet committed.** Built with WXT 0.21 (MV3 for Chrome and Firefox). The background owns storage, the tokenizer (kuromoji runs in Chrome's service worker through a small fetch-based XMLHttpRequest stand-in) and lookups; the content script is registered only for sites the user turns on. The options page is the existing React app. Tested by a Playwright e2e run in Chromium; Firefox is checked with `web-ext lint` only (0 errors, 5 warnings) and has not been run in a real Firefox.
+
 - Manifest V3 for Chrome and Firefox from one codebase
 - Content script: detect target-language text, segment, colour words by status, click for meaning, keyboard shortcuts to set status
 - English support toggle and level, driven by known words
@@ -81,6 +83,8 @@ Firebase was replaced by a local-storage adapter with the same API (`src/service
 - **Dictionary pack hosting**: GitHub releases vs a CDN; size limits per language
 - **Online fallback provider**: which free service, and how to warn users that page text leaves the device
 - **Store accounts**: who owns the Chrome Web Store and Firefox Add-ons developer accounts
+- **Firefox add-on ID**: the build uses the placeholder `fluent-reader@example.org`; choose a real one before publishing
+- **Firefox data collection declaration**: `web-ext lint` warns that `data_collection_permissions` is missing. Online lookup sends looked-up words to translation services, so declaring "none" would be wrong; pick the right category before publishing
 
 ## Risks
 - Free online translation services have no uptime guarantee

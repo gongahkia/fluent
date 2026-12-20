@@ -14,9 +14,11 @@ $ pnpm dev
 ```console
 $ pnpm test
 $ pnpm build
+$ pnpm test:e2e          # needs Chromium; uses Playwright's if installed, else /usr/bin/chromium
+$ pnpm ext:lint:firefox
 ```
 
-CI runs tests and the build on every pull request. Lint (`pnpm lint`) currently reports existing errors across the codebase; please don't add new ones in the files you touch.
+CI runs unit tests, the build, Firefox lint and the e2e test on every pull request. Lint (`pnpm lint`) currently reports existing errors across the codebase; please don't add new ones in the files you touch.
 
 ## Guidelines
 
