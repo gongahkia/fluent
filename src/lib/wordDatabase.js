@@ -473,7 +473,7 @@ export const addWordToDictionary = (
         level: selectedWord.level,
         example: selectedWord.example,
         exampleEn: selectedWord.exampleEn,
-        source: "Fluent",
+        source: "Kató",
       }
     } else {
       // Japanese word - add normally
@@ -484,7 +484,7 @@ export const addWordToDictionary = (
         level: selectedWord.level,
         example: selectedWord.example,
         exampleEn: selectedWord.exampleEn,
-        source: "Fluent",
+        source: "Kató",
       }
     }
 

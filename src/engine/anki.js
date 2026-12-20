@@ -59,7 +59,7 @@ function sentenceHtml(sentence, forms) {
 }
 
 // words: saved-word records; fields: the language's dictionaryFields mapping (word/reading/meaning/exampleSentence/exampleTranslation)
-export async function buildApkg(SQL, words, { deckName = "Fluent", fields = {}, language = "", now = Date.now() } = {}) {
+export async function buildApkg(SQL, words, { deckName = "Kató", fields = {}, language = "", now = Date.now() } = {}) {
   const f = { word: "word", reading: "reading", meaning: "english", exampleSentence: "example", exampleTranslation: "exampleEn", ...fields }
   const did = deckId(deckName)
   const sec = Math.floor(now / 1000)
@@ -67,7 +67,7 @@ export async function buildApkg(SQL, words, { deckName = "Fluent", fields = {}, 
   try {
     db.run(SCHEMA)
     const model = {
-      id: MODEL_ID, name: "Fluent sentence card", type: 0, mod: sec, usn: -1, sortf: 0, did, tags: [], vers: [], css: CSS,
+      id: MODEL_ID, name: "Kató sentence card", type: 0, mod: sec, usn: -1, sortf: 0, did, tags: [], vers: [], css: CSS,
       flds: FIELDS.map((name, ord) => ({ name, ord, sticky: false, rtl: false, font: "Arial", size: 20, media: [] })),
       tmpls: [{ name: "Recognition", ord: 0, qfmt: QFMT, afmt: AFMT, did: null, bqfmt: "", bafmt: "" }],
       req: [[0, "any", [0]]], latexPre: "\\documentclass[12pt]{article}\n\\begin{document}\n", latexPost: "\\end{document}", latexsvg: false,

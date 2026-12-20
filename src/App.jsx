@@ -6,7 +6,7 @@ import Settings from "./components/Settings";
 import MobileBottomBar from "./components/MobileBottomBar";
 import LoadingScreen from "./components/ui/LoadingScreen";
 import ErrorBoundary from "./components/ui/ErrorBoundary";
-import { FluentLogo } from "./components/ui/FluentLogo";
+import { KatoLogo } from "./components/ui/KatoLogo";
 import Toast from "./components/ui/Toast";
 import { useAuth } from "./contexts/AuthContext";
 import {
@@ -25,7 +25,7 @@ function App() {
   const { currentUser, userProfile, setUserProfile } = useAuth();
   const [showLoadingScreen, setShowLoadingScreen] = useState(true);
   const [showPostOnboardingLoading, setShowPostOnboardingLoading] = useState(false);
-  const [currentView, setCurrentView] = useState("dictionary"); // 'dictionary', 'flashcards' or 'settings'
+  const [currentView, setCurrentView] = useState(() => (location.hash === "#online-lookup" ? "settings" : "dictionary")); // 'dictionary', 'flashcards' or 'settings'; the word card links to #online-lookup
   const [userDictionary, setUserDictionary] = useState([]);
   const [toastState, setToastState] = useState(null);
 
@@ -135,6 +135,7 @@ function App() {
               userProfile={userProfile}
               onProfileUpdate={handleProfileUpdate}
               onBack={() => setCurrentView("dictionary")}
+              initialTab={location.hash === "#online-lookup" ? "dictionaries" : "learning"}
             />
             <MobileBottomBar currentView={currentView} onNavigate={setCurrentView} />
           </div>
@@ -142,7 +143,7 @@ function App() {
           <div className="min-h-screen bg-white">
             <header className="bg-white/95 backdrop-blur border-b border-gray-200 sticky top-0 z-50">
               <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-14">
-                <FluentLogo variant="full" className="h-7 w-auto" alt="Fluent" />
+                <KatoLogo variant="full" className="h-7 w-auto text-gray-900" />
                 <nav className="flex items-center gap-1" aria-label="Main">
                   <span className="hidden md:inline-block px-3 py-2 text-sm font-semibold text-gray-900 shadow-[inset_0_-2px_0_var(--color-gray-900)]" aria-current="page">Saved words</span>
                   <button

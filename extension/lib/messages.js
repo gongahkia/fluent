@@ -7,7 +7,7 @@ export const MSG = Object.freeze({
   SET_STATUS: "fluent:setStatus", // { language, lemma, status }
   LOOKUP: "fluent:lookup", // { language, token } -> lookup result | null
   SAVE_WORD: "fluent:saveWord", // { language, token, lookup, sentence }
-  SETTINGS: "fluent:settings", // -> { language, languageName, level, pack, online }
+  SETTINGS: "fluent:settings", // -> { language, languageName, level, pack, online, onlineAsk }
   SITE_GET: "fluent:siteGet", // { origin } -> site settings | null
   SITE_ENABLE: "fluent:siteEnable", // { origin, tabId }
   SITE_DISABLE: "fluent:siteDisable", // { origin, tabId }
@@ -18,6 +18,7 @@ export const MSG = Object.freeze({
   SWAP_WORDS: "fluent:swapWords", // -> [{ english, word, reading }] for immersion mode
   AI_RUN: "fluent:aiRun", // { task, sentence?, word?, text? } -> text (optional on-device AI)
   PAGE_REWRITE: "fluent:pageRewrite", // popup -> content: rewrite the selected text at the learner's level
+  ONLINE_CONSENT: "fluent:onlineConsent", // { allow } -> { opened } when the browser needs the choice made on an extension page (Firefox)
 })
 
 export const AI_OFFSCREEN = "fluent:aiOffscreen" // background -> offscreen document: { messages, options } -> text

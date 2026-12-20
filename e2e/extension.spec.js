@@ -88,6 +88,11 @@ test("marks words, groups verb endings, sets status by key, saves a word", async
   await expect(card).toBeVisible()
   await expect(card.locator(".word")).toHaveText("ふりました")
   await expect(card.locator(".lemma")).toHaveText("Dictionary form: ふる")
+  // no dictionary pack yet: the card asks once before sending the word to a translation service
+  await expect(card.locator(".consent")).toContainText("Look this word up online?")
+  await card.getByRole("button", { name: "Allow online lookup" }).click()
+  await expect(card.locator(".consent")).toHaveCount(0)
+  expect((await message(ext, "fluent:settings", {})).data.online).toBe(true)
   await page.keyboard.press("k")
   await expect(verb).toHaveAttribute("data-s", "5")
   const stored = await message(ext, "fluent:statuses", { language: "ja", lemmas: ["ふる"] })
@@ -229,7 +234,8 @@ test("installed dictionary pack answers lookups offline and turns online lookup 
 
   await tab.getByRole("button", { name: "Remove JMdict pack" }).click()
   await expect(tab).toContainText("No dictionary packs installed.")
-  expect((await message(ext, "fluent:settings", {})).data.online).toBe(true)
+  const after = (await message(ext, "fluent:settings", {})).data
+  expect(after.online || after.onlineAsk).toBe(true) // online again (or asking first, if the profile was reset since consent was given)
 })
 
 test("immersion mode swaps saved words into an English page", async () => {

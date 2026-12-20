@@ -1,21 +1,25 @@
-# Fluent Roadmap
+# Kató Roadmap
 
 ## Vision
-A free, open-source browser extension for intermediate self-learners that turns the pages they already read in a target language into graded reading. Fluent tracks which words you know and shows English only for what is above your level, so the English shrinks as you learn. Everything runs on your device.
+A free, source-available browser extension for intermediate self-learners that turns the pages they already read in a target language into graded reading. Kató tracks which words you know and shows English only for what is above your level, so the English shrinks as you learn. Everything runs on your device.
 
 ## Decisions
 | Area | Decision |
 |---|---|
 | Main user | Intermediate self-learners |
 | First platform | Browser extension (Manifest V3), Chrome + Firefox |
-| Content | Whatever page the user is reading, processed on-device; Fluent stores and redistributes no third-party text |
+| Content | Whatever page the user is reading, processed on-device; Kató stores and redistributes no third-party text |
 | Languages | Many, via language plugins; quality varies per language |
 | Data | Local only (IndexedDB) with JSON export/import; no accounts, no server |
-| Meanings & English support | Offline dictionary packs first; online sentence translation only if the user turns it on |
+| Meanings & English support | Offline dictionary packs first; online lookup only after the learner allows it (asked on first use) |
 | Review | Built-in spaced repetition and Anki export |
 | AI | None in v1; optional on-device AI added after Phase 4 (Chrome) |
 | Existing React app | Becomes the extension's UI (popup, options, word list, review) |
-| License | None yet (see Open questions) |
+| License | None: source available, all rights reserved |
+| Name | Kató (after Kató Lomb); `kato` in IDs and file names. Replaced "Fluent", which clashed with an existing language-learning Chrome extension |
+| Dictionary packs | Not hosted: users build packs from the source data with `tools/build-pack.mjs` |
+| Firefox add-on ID | `kato@gongahkia.github.io` |
+| Firefox data collection | `required: none`, `optional: websiteContent` (the looked-up word); asked on first online lookup |
 
 ## Not in v1
 - Accounts, Firebase, cloud sync
@@ -83,15 +87,15 @@ Firebase was replaced by a local-storage adapter with the same API (`src/service
 - Optional self-hostable sync
 - Safari, mobile (PWA)
 
-## Open questions
-- **License**: without one, the code is not legally open source (default copyright applies), so others can't reuse it. Needed before the first public release. Dictionary data (Wiktionary, JMdict) is CC-BY-SA and needs attribution whatever the code license.
-- **Name**: is "Fluent" free to use in the Chrome Web Store and Firefox Add-ons?
-- **Dictionary pack hosting**: packs are install-by-file for now; hosting them (GitHub releases or a CDN) would need attribution pages and size limits per language
-- **Online fallback provider**: which free service, and how to warn users that page text leaves the device
-- **Store accounts**: who owns the Chrome Web Store and Firefox Add-ons developer accounts
-- **Firefox add-on ID**: the build uses the placeholder `fluent-reader@example.org`; choose a real one before publishing
-- **AI model choice**: Qwen 2.5 (Apache-2.0) via WebLLM; Chrome's built-in model has its own terms from Google. Check both before publishing
-- **Firefox data collection declaration**: `web-ext lint` warns that `data_collection_permissions` is missing. Online lookup sends looked-up words to translation services, so declaring "none" would be wrong; pick the right category before publishing
+## Before publishing
+- **Trademark check** for "Kató" (USPTO, WIPO Global Brand Database); no store listing with that name was found
+- **Store accounts**: Chrome Web Store developer account (one-time fee, last reported as US$5) and a Mozilla account for Firefox Add-ons
+- **Privacy policy**: [PRIVACY.md](PRIVACY.md) is the draft; Chrome needs a link to it in the dashboard, Firefox on the AMO listing
+- **Chrome listing**: single-purpose statement, a justification per permission, 128×128 icon, 1–5 screenshots (1280×800), 440×280 small promo tile
+- **Firefox listing**: upload source code with build instructions (the build is bundled and minified)
+- **Online lookup provider**: which of Lingva, MyMemory, LibreTranslate to keep, and their own terms
+- **AI terms**: Qwen 2.5 models list Apache-2.0 on Hugging Face (license text not yet read); Chrome's built-in model requires acknowledging Google's Generative AI Prohibited Uses Policy
+- **Contributions**: with no license, decide how outside contributions are accepted before taking any
 
 ## Risks
 - Free online translation services have no uptime guarantee

@@ -6,7 +6,7 @@ import { defineBackground } from "wxt/utils/define-background"
 import { createJapanesePlugin } from "@/engine/languages/ja.js"
 import { AI_TASKS, buildPrompt, cleanReply } from "@/engine/ai.js"
 import { buildSwapMap } from "@/engine/immersion.js"
-import { lookupWord, onlineAllowed } from "@/engine/lookup.js"
+import { lookupWord, onlineState } from "@/engine/lookup.js"
 import { createRegistry } from "@/engine/registry.js"
 import { STATUS, isValidStatus } from "@/engine/status.js"
 import { openStorage } from "@/engine/storage.js"
@@ -59,7 +59,17 @@ export default defineBackground(() => {
     const pack = await (await storage()).getPack(language)
     const learning = profile?.settings?.learning || {}
     const ai = { enabled: Boolean(learning.aiEnabled) && Boolean(browser.offscreen), engine: learning.aiEngine || "auto", model: learning.aiModel || undefined } // AI needs Chrome's offscreen documents
-    return { language, languageName, level: profile?.level ?? 3, pack: pack ? { source: pack.source, entries: pack.entries } : null, online: onlineAllowed(learning.onlineLookup, Boolean(pack)), ai }
+    const online = onlineState(learning.onlineLookup, Boolean(pack), await onlineConsent(learning.onlineConsent))
+    return { language, languageName, level: profile?.level ?? 3, pack: pack ? { source: pack.source, entries: pack.entries } : null, online: online === "on", onlineAsk: online === "ask", ai }
+  }
+
+  // Firefox records the choice as an optional data-collection permission; Chrome keeps it in the profile
+  const FIREFOX_CONSENT = { data_collection: ["websiteContent"] }
+  const isFirefox = import.meta.env.BROWSER === "firefox"
+  async function onlineConsent(stored) {
+    if (!isFirefox) return stored
+    const granted = await browser.permissions.contains(FIREFOX_CONSENT).catch(() => false)
+    return granted ? true : stored === false ? false : undefined
   }
 
   // one offscreen document hosts the model (service workers have no page for WebGPU or the Prompt API)
@@ -115,6 +125,18 @@ export default defineBackground(() => {
     },
 
     // saved in the web app's dictionary shape so Saved Words and flashcards show it
+    [MSG.ONLINE_CONSENT]: async ({ allow }) => {
+      if (allow && isFirefox) { // Firefox only asks for permissions from an extension page, after a click there
+        await browser.tabs.create({ url: browser.runtime.getURL("/options.html#online-lookup") }) // opens Settings → Dictionaries
+        return { opened: true }
+      }
+      const s = await storage()
+      const profile = (await s.getProfile()) || {}
+      const learning = { ...profile.settings?.learning, onlineConsent: Boolean(allow) }
+      await s.putProfile({ ...profile, settings: { ...profile.settings, learning } })
+      return { opened: false }
+    },
+
     [MSG.SAVE_WORD]: async ({ language, token, lookup, sentence }) => {
       const s = await storage()
       const { languageName } = await settings()
@@ -133,7 +155,7 @@ export default defineBackground(() => {
         [fields.exampleSentence]: sentence || "",
         [fields.exampleTranslation]: "",
         level: 3,
-        source: sentence ? "Web page" : "Fluent",
+        source: sentence ? "Web page" : "Kató",
         dateAdded: now,
         createdAt: now,
         updatedAt: now,

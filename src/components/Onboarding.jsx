@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FluentLogo } from "@/components/ui/FluentLogo";
+import { KatoLogo } from "@/components/ui/KatoLogo";
 import { DEFAULT_TARGET_LANGUAGE, LANGUAGES } from "../../config/languages";
 import { TARGET_LANGUAGE_OPTIONS } from "./Profile/LearningTab";
 
@@ -31,14 +31,14 @@ const Onboarding = ({ onComplete }) => {
     <div className="min-h-screen bg-white">
       <div className="mx-auto max-w-xl px-6 py-10 sm:py-16">
         <div className="flex items-center justify-between">
-          <FluentLogo variant="full" className="h-8 w-auto" alt="Fluent" />
+          <KatoLogo variant="full" className="h-8 w-auto text-gray-900" />
           <span className="text-sm text-gray-600">Step {step} of 2</span>
         </div>
 
         {step === 1 && (
           <fieldset className="mt-12">
             <legend className="text-[28px] leading-tight font-bold text-gray-900">Which language are you learning?</legend>
-            <p className="mt-2 text-gray-600">Fluent marks the words you know and don't know on pages in this language, and gives meanings in English.</p>
+            <p className="mt-2 text-gray-600">Kató marks the words you know and don't know on pages in this language, and gives meanings in English.</p>
             <div className="mt-8 border-t border-gray-200">
               {TARGET_LANGUAGE_OPTIONS.map((opt) => (
                 <label key={opt.value} className={`flex cursor-pointer items-baseline gap-4 border-b border-gray-200 px-2 py-4 ${targetLanguage === opt.value ? "bg-gray-50 shadow-[inset_3px_0_0_var(--color-gray-900)]" : "hover:bg-gray-50"}`}>

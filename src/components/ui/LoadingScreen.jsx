@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { FluentLogo } from "./FluentLogo";
+import { KatoLogo } from "./KatoLogo";
 
 // Goofy action words for loading states
 const goofyLoadingWords = [
@@ -60,7 +60,7 @@ const goofyLoadingWords = [
 /**
  * LoadingScreen Component
  *
- * Full-screen loading screen with animated Fluent logo and orange circular spinner.
+ * Full-screen loading screen with animated Kató logo and orange circular spinner.
  * Displays on app initialization before any content loads.
  *
  * @param {Object} props
@@ -116,14 +116,14 @@ export default function LoadingScreen({
           className="fixed inset-0 z-50 flex items-center justify-center bg-white"
         >
           <div className="flex flex-col items-center space-y-8">
-            {/* Fluent Logo */}
+            {/* Kató logo */}
             <motion.div
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: "easeOut" }}
               style={{ width: '250px' }}
             >
-              <FluentLogo variant="full" className="w-full h-auto" />
+              <KatoLogo variant="full" className="w-full h-auto text-gray-900" />
             </motion.div>
 
             {/* Rotating Orange Spinner */}

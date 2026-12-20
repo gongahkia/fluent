@@ -3,7 +3,7 @@ import { useRef, useState } from "react"
 import { exportUserData, importUserData } from "@/services/localDatabaseService"
 import WordListImport from "./WordListImport"
 
-// backup and restore of everything Fluent stores in this browser
+// backup and restore of everything Kató stores in this browser
 const DataTab = () => {
   const fileRef = useRef(null)
   const [message, setMessage] = useState(null)

@@ -10,7 +10,7 @@ import "./style.css"
 
 const BAND_LINE = { easy: "An easy read.", comfortable: "A comfortable read.", challenging: "A challenging read.", hard: "A hard read, for now." }
 
-// the page as a strip of the marks Fluent puts on it: known (ink), learning (highlighter), new (dotted blue)
+// the page as a strip of the marks Kató puts on it: known (ink), learning (highlighter), new (dotted blue)
 function PageBar({ stats }) {
   const known = Math.round(stats.knownRatio * 100)
   const learning = Math.round((stats.learningRatio || 0) * 100)
@@ -155,13 +155,13 @@ function Popup() {
     <main className="wrap">
       <header className="top">
         <img src="/icon/32.png" alt="" />
-        <strong>Fluent</strong>
+        <strong>Kató</strong>
         {origin && <span className="site" title={origin}>{origin.replace(/^https?:\/\//, "")}</span>}
       </header>
       {site === undefined ? (
         <p className="muted">Loading…</p>
       ) : !origin ? (
-        <p className="muted">Fluent can't run on this page. Open a website to use it.</p>
+        <p className="muted">Kató can't run on this page. Open a website to use it.</p>
       ) : (
         <>
           {site && site.mode !== "immersion" && stats?.totalWords ? <PageBar stats={stats} /> : null}
@@ -170,7 +170,7 @@ function Popup() {
               On this site
               <small>Mark words and look them up</small>
             </div>
-            <Switch checked={Boolean(site)} disabled={busy} onChange={toggleSite} label="Enable Fluent on this site" />
+            <Switch checked={Boolean(site)} disabled={busy} onChange={toggleSite} label="Enable Kató on this site" />
           </div>
           {site && (
             <div className="row stack">

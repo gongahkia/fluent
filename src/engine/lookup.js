@@ -24,6 +24,13 @@ export async function lookupWord(token, { packs = [], online = false, translate 
 }
 
 // online lookup setting: "auto" (default) = on only while no dictionary pack is installed; "on"/"off" force it (legacy booleans too)
+// "on" | "off" | "ask": online lookup also needs the learner's consent, asked the first time it would be used
+export function onlineState(setting, hasPack, consent) {
+  if (!onlineAllowed(setting, hasPack)) return "off"
+  if (consent === true) return "on"
+  return consent === false ? "off" : "ask"
+}
+
 export function onlineAllowed(setting, hasPack) {
   if (setting === "on" || setting === true) return true
   if (setting === "off" || setting === false) return false

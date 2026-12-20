@@ -1,4 +1,4 @@
-// Fluent engine: language plugins, word statuses, difficulty, mixing, lookup, storage; no extension or React APIs
+// Kató engine: language plugins, word statuses, difficulty, mixing, lookup, storage; no extension or React APIs
 export { createRegistry } from "./registry.js"
 export { createGenericPlugin } from "./languages/generic.js"
 export { createJapanesePlugin } from "./languages/ja.js"

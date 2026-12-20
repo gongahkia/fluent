@@ -1,4 +1,4 @@
-// Language Configuration System for Fluent
+// Language Configuration System for Kató
 // Centralized configuration for all supported languages
 // Now uses translationMappings.json for true universal configuration
 

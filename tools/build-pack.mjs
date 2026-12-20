@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// builds a Fluent dictionary pack (JSON Lines, gzipped) from JMdict or a kaikki.org Wiktionary extract
+// builds a Kató dictionary pack (JSON Lines, gzipped) from JMdict or a kaikki.org Wiktionary extract
 // usage: node tools/build-pack.mjs jmdict <JMdict_e(.gz)> -o data/packs/ja.fluentdict.gz
 //        node tools/build-pack.mjs kaikki <kaikki-<Lang>.jsonl(.gz)> --language es -o data/packs/es.fluentdict.gz
 import { createReadStream, createWriteStream } from "node:fs"

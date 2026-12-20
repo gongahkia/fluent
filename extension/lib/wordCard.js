@@ -58,7 +58,7 @@ function sentenceNode(sentence, word, language) {
   return p
 }
 
-export function createWordCard({ onStatus, onSave, onClose, onSpeak, onExplain, canSpeak = () => false, language = "" }) {
+export function createWordCard({ onStatus, onSave, onClose, onSpeak, onExplain, onOnlineConsent, canSpeak = () => false, language = "" }) {
   const { host, card } = shadowHost("fluent-word-card")
   card.setAttribute("aria-label", "Word details")
   let current = null
@@ -109,6 +109,22 @@ export function createWordCard({ onStatus, onSave, onClose, onSpeak, onExplain, 
       : lookup?.glosses?.length ? el("div", "meaning", lookup.glosses.slice(0, 3).join("; "))
       : el("div", "meaning muted", online ? "No meaning found." : current.hasPack ? "Not in your dictionary pack, and online lookup is off." : "No dictionary pack for this language, and online lookup is off.")
     card.append(meaning)
+    if (!loading && !lookup?.glosses?.length && current.onlineAsk) { // first time online lookup would be used: ask, once
+      const ask = el("div", "consent")
+      ask.append(el("p", "", current.consentNote || "Look this word up online? Kató would send the word to a free translation service (Lingva, MyMemory or LibreTranslate). Nothing else from the page is sent."))
+      if (!current.consentNote) {
+        const row = el("div", "actions")
+        const allow = el("button", "save", "Allow online lookup")
+        allow.type = "button"
+        allow.onclick = () => onOnlineConsent?.(true)
+        const keep = el("button", "quiet", "Keep offline")
+        keep.type = "button"
+        keep.onclick = () => onOnlineConsent?.(false)
+        row.append(allow, keep)
+        ask.append(row)
+      }
+      meaning.replaceWith(ask)
+    }
     if (lookup?.formNote) card.append(el("div", "lemma", lookup.formNote)) // e.g. "preterite of comer"
     if (lookup?.source === "online") card.append(el("div", "source", "Machine translation"))
     if (lookup?.source === "dictionary" && lookup.pack) card.append(el("div", "source", `From ${lookup.pack}`))

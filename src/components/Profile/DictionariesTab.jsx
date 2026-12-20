@@ -4,7 +4,23 @@ import { getLanguageById } from "@config/languages"
 import { listDictionaryPacks, installDictionaryPack, removeDictionaryPack } from "@/services/localDatabaseService"
 
 // offline dictionary packs (built with tools/build-pack.mjs) and the online lookup setting
-const DictionariesTab = ({ formData, handleInputChange }) => {
+const FIREFOX_CONSENT = { data_collection: ["websiteContent"] } // matches the optional declaration in wxt.config.js
+const firefoxPermissions = () => (import.meta.env.BROWSER === "firefox" ? globalThis.browser?.permissions : null)
+
+const DictionariesTab = ({ formData, handleInputChange, setOnlineConsent }) => {
+  const [consentError, setConsentError] = useState(null)
+  const chooseOnline = async (allow) => { // Firefox records the choice as a data-collection permission, asked from this click
+    setConsentError(null)
+    const perms = firefoxPermissions()
+    try {
+      if (perms && allow && !(await perms.request(FIREFOX_CONSENT))) return
+      if (perms && !allow) await perms.remove(FIREFOX_CONSENT)
+      setOnlineConsent(allow)
+    } catch (e) {
+      setConsentError(e.message)
+    }
+  }
+
   const fileRef = useRef(null)
   const [packs, setPacks] = useState([])
   const [progress, setProgress] = useState(null)
@@ -62,8 +78,24 @@ const DictionariesTab = ({ formData, handleInputChange }) => {
         ))}
       </ul>
 
+      <div className="border-t border-gray-200 pt-6">
+        <h3 className="font-semibold text-gray-900">Online lookup</h3>
+        <p className="mt-1 text-sm text-gray-600">
+          For words your dictionary pack doesn't have, Kató can ask a free translation service (Lingva, MyMemory or LibreTranslate). Only the looked-up word is sent; nothing else from the page.
+        </p>
+        <p className="mt-3 text-sm text-gray-900" data-testid="online-consent">
+          {formData.onlineConsent === true ? "Allowed." : formData.onlineConsent === false ? "Not allowed: lookups stay offline." : "Not asked yet: Kató asks the first time a word needs it."}
+        </p>
+        <div className="mt-3 flex gap-3">
+          {formData.onlineConsent !== true && <button type="button" onClick={() => chooseOnline(true)} className="px-3 py-2 text-sm rounded bg-orange-600 text-white font-semibold hover:bg-orange-700">Allow online lookup</button>}
+          {formData.onlineConsent !== false && <button type="button" onClick={() => chooseOnline(false)} className="px-3 py-2 text-sm rounded border border-gray-300 text-gray-800 hover:bg-gray-50">Keep offline</button>}
+        </div>
+        {consentError && <p role="alert" className="mt-2 text-sm text-red-600">{consentError}</p>}
+        <p className="mt-2 text-xs text-gray-500">Click Save changes to keep your choice.</p>
+      </div>
+
       <label className="block text-sm font-medium text-gray-700">
-        <span className="block mb-2">Online lookup (sends the looked-up word to free translation services)</span>
+        <span className="block mb-2">When to look words up online</span>
         <select name="onlineLookup" value={formData.onlineLookup} onChange={handleInputChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg">
           <option value="auto">Automatic: only for languages without a dictionary pack</option>
           <option value="on">Always, to fill gaps in the dictionary</option>

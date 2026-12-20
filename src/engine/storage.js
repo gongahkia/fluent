@@ -135,7 +135,7 @@ export async function openStorage({ indexedDB = globalThis.indexedDB, IDBKeyRang
     // mode "replace" wipes existing data first; "merge" overwrites only matching ids/keys
     async importAll(json, { mode = "merge" } = {}) {
       const data = typeof json === "string" ? JSON.parse(json) : json
-      if (data?.format !== EXPORT_FORMAT) throw new Error("Not a Fluent export file")
+      if (data?.format !== EXPORT_FORMAT) throw new Error("Not a Kató export file")
       if (data.version !== EXPORT_VERSION) throw new Error(`Unsupported export version ${data.version}`)
       const dictionary = Array.isArray(data.dictionary) ? data.dictionary.filter((w) => w && typeof w.id === "string") : []
       const statuses = Array.isArray(data.wordStatus) ? data.wordStatus.filter((r) => r && typeof r.key === "string" && isValidStatus(r.status)) : []

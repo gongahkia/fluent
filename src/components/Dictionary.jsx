@@ -433,7 +433,7 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                 No saved words yet
               </h3>
               <p className="text-gray-600">
-                Open a page in {targetLanguage}, turn Fluent on from the toolbar, click a word and choose <strong className="font-semibold text-gray-900">Save to my words</strong>. It appears here with the sentence you found it in, ready to practise.
+                Open a page in {targetLanguage}, turn Kató on from the toolbar, click a word and choose <strong className="font-semibold text-gray-900">Save to my words</strong>. It appears here with the sentence you found it in, ready to practise.
               </p>
             </div>
           ) : sortedWords.length === 0 ? (

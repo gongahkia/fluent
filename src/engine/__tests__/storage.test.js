@@ -42,7 +42,7 @@ test("export then import into a new database restores everything", async () => {
   assert.deepEqual(await b.importAll(dump), { words: 1, flashcards: 1, statuses: 1 })
   const strip = ({ exportedAt, ...rest }) => rest
   assert.deepEqual(strip(await b.exportAll()), strip(JSON.parse(dump)))
-  await assert.rejects(b.importAll({ format: "nope" }), /Not a Fluent export/)
+  await assert.rejects(b.importAll({ format: "nope" }), /Not a Kató export/)
 })
 
 test("replace import clears existing words; merge keeps them", async () => {

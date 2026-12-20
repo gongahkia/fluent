@@ -1,6 +1,8 @@
 # Contributing
 
-Fluent is early and changing fast; check [ROADMAP.md](ROADMAP.md) for what's planned before starting larger work, and open an issue first for anything beyond a small fix.
+Kató is early and changing fast; check [ROADMAP.md](ROADMAP.md) for what's planned before starting larger work, and open an issue first for anything beyond a small fix.
+
+Kató has no license yet (source available, all rights reserved; see the README), and how outside contributions are accepted isn't decided. Open an issue before sending code.
 
 ## Setup
 
@@ -28,7 +30,7 @@ The e2e build (`FLUENT_E2E=1`) gives AI features canned answers (`__FLUENT_FAKE_
 - Keep pull requests focused on one change.
 - Add or update tests in `src/**/__tests__/` (Node's built-in `node:test`) for logic changes.
 - No accounts, servers or tracking: user data stays in the browser.
-- Don't commit third-party text content; Fluent processes what the user reads on-device.
+- Don't commit third-party text content; Kató processes what the user reads on-device.
 
 ## Adding a language
 

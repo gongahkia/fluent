@@ -10,7 +10,7 @@ async function loadSql() {
 }
 
 export async function exportAnkiDeck(words, { languageName, fields }) {
-  const { bytes, count } = await buildApkg(await loadSql(), words, { deckName: `Fluent::${languageName}`, fields, language: languageName })
+  const { bytes, count } = await buildApkg(await loadSql(), words, { deckName: `Kató::${languageName}`, fields, language: languageName })
   const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }))
   const link = document.createElement("a")
   link.href = url

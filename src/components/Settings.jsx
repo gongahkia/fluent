@@ -18,10 +18,10 @@ import AiTab from "./Profile/AiTab"
 import { WEBLLM_MODELS } from "@/engine/ai.js"
 import LearningTab from "./Profile/LearningTab"
 
-const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
+const Settings = ({ userProfile, onProfileUpdate, onBack, initialTab = "learning" }) => {
   const { currentUser } = useAuth()
   // FIXED: Add active tab state for tab navigation
-  const [activeTab, setActiveTab] = useState("learning")
+  const [activeTab, setActiveTab] = useState(initialTab)
   const [formData, setFormData] = useState({
     nativeLanguage: userProfile?.nativeLanguages?.[0] || "English",
     targetLanguage: userProfile?.targetLanguage || "Japanese",
@@ -30,7 +30,8 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
     theme: userProfile?.settings?.appearance?.theme || "auto",
     // Learning settings
     intermediateMode: userProfile?.settings?.learning?.intermediateMode ?? true,
-    onlineLookup: userProfile?.settings?.learning?.onlineLookup ?? "auto", // see onlineAllowed() in src/engine/lookup.js
+    onlineLookup: userProfile?.settings?.learning?.onlineLookup ?? "auto", // see onlineState() in src/engine/lookup.js
+    onlineConsent: userProfile?.settings?.learning?.onlineConsent, // undefined until the learner chooses
     aiEnabled: userProfile?.settings?.learning?.aiEnabled ?? false, // optional on-device AI, off until the user sets it up
     aiEngine: userProfile?.settings?.learning?.aiEngine ?? "auto",
     aiModel: userProfile?.settings?.learning?.aiModel ?? WEBLLM_MODELS[0].id,
@@ -85,6 +86,7 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
             ...userProfile?.settings?.learning, // keep learning settings this form doesn't show
             intermediateMode: Boolean(formData.intermediateMode),
             onlineLookup: formData.onlineLookup,
+            onlineConsent: formData.onlineConsent,
             aiEnabled: Boolean(formData.aiEnabled),
             aiEngine: formData.aiEngine,
             aiModel: formData.aiModel,
@@ -143,7 +145,7 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
       id: "dictionaries",
       title: "Dictionaries",
       icon: BookOpen,
-      component: <DictionariesTab formData={formData} handleInputChange={handleInputChange} />,
+      component: <DictionariesTab formData={formData} handleInputChange={handleInputChange} setOnlineConsent={(onlineConsent) => setFormData((f) => ({ ...f, onlineConsent }))} />,
     },
     {
       id: "ai",

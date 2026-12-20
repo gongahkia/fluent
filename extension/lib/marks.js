@@ -1,4 +1,4 @@
-// Fluent's visual language for other people's pages: marks a reader would make, not blocks over the text
+// Kató's visual language for other people's pages: marks a reader would make, not blocks over the text
 // new words: dotted blue ink underline · learning 1–4: highlighter stroke that fades as the word settles · known: unmarked
 export const INK = { ink: "#1B2233", ink2: "#4B5468", rule: "#DCE0E7", paper: "#FFFFFF", paper2: "#F5F6F8", ribbon: "#FF5017", ribbonDeep: "#C93A0B", ribbonText: "#B8360A", marker: "255,150,80", blue: "#2E55D6" }
 export const MARKER_ALPHA = [0, 0.55, 0.4, 0.26, 0.14] // index = learning level 1–4
@@ -54,6 +54,9 @@ export const CARD_CSS = `
 .scale button[aria-pressed="true"] { background: var(--paper2); color: var(--ink); font-weight: 700; box-shadow: inset 0 -2px 0 var(--ink); }
 .scale button:hover { color: var(--ink); background: var(--paper2); }
 .actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.consent { margin: 10px 0 2px; padding: 10px 12px; border: 1px dashed var(--rule); border-radius: 4px; font-size: 13.5px; color: var(--ink2); }
+.consent p { margin: 0; }
+.consent .actions { margin-top: 10px; }
 button.save { flex: 1; padding: 8px 12px; border: 0; border-radius: 3px; background: var(--ribbon-deep); color: #fff; font: 600 14px/1.2 ${SANS}; cursor: pointer; }
 button.save:hover { filter: brightness(.94); }
 button.save:disabled { background: transparent; color: var(--ink2); box-shadow: inset 0 0 0 1px var(--rule); cursor: default; filter: none; }

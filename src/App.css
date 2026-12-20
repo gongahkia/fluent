@@ -3,7 +3,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Fluent "marginalia" palette: blue-black ink on cool paper, the logo's ribbon orange, highlighter for words being learned.
+/* Kató "marginalia" palette: blue-black ink on cool paper, the logo's ribbon orange, highlighter for words being learned.
    Tailwind's gray and orange scales are remapped so every existing utility follows it. */
 @theme {
   --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", sans-serif; /* interface */
@@ -108,7 +108,7 @@
 }
 
 .dark {
-  /* Neutral dark palette (keep Fluent's orange accents via primary/accent) */
+  /* Neutral dark palette (keep Kató's orange accents via primary/accent) */
   --background: #121722;
   --foreground: #E8EBF2;
   --card: #171C27;

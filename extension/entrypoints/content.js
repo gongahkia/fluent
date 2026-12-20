@@ -17,9 +17,9 @@ const MAX_ENGLISH_LOOKUPS = 300 // per page, to keep online translation calls bo
 export default defineContentScript({
   registration: "runtime",
   main() {
-    if (window.__fluentContent) return // registered script and executeScript can both run on the page that enabled Fluent
+    if (window.__fluentContent) return // registered script and executeScript can both run on the page that enabled Kató
     window.__fluentContent = true
-    start().catch((e) => console.warn("Fluent:", e))
+    start().catch((e) => console.warn("Kató:", e))
   },
 })
 
@@ -51,6 +51,7 @@ async function start() {
     onSave: (state) => saveWord(state),
     onSpeak: (text) => speaker.speak(text, language),
     onExplain: (state) => explain(state),
+    onOnlineConsent: (allow) => onlineConsent(allow),
     canSpeak: () => speaker.canSpeak(language),
     language,
   })
@@ -191,7 +192,14 @@ async function start() {
       send(MSG.LOOKUP, { language, token: { text: state.text, lemma, reading: state.reading } }).catch(() => null),
       send(MSG.SETTINGS).catch(() => settings),
     ])
-    if (card.state?.lemma === lemma) card.update({ lookup: result, loading: false, online: s.online, hasPack: Boolean(s.pack), aiEnabled: Boolean(s.ai?.enabled), reading: state.reading || result?.reading || null })
+    if (card.state?.lemma === lemma) card.update({ lookup: result, loading: false, online: s.online, onlineAsk: Boolean(s.onlineAsk), consentNote: null, hasPack: Boolean(s.pack), aiEnabled: Boolean(s.ai?.enabled), reading: state.reading || result?.reading || null })
+  }
+
+  async function onlineConsent(allow) {
+    const span = card.state?.span
+    const { opened } = await send(MSG.ONLINE_CONSENT, { allow }).catch(() => ({ opened: false }))
+    if (opened) return card.update({ consentNote: "Finish in the Kató settings tab that just opened: choose Allow online lookup there, then click the word again." })
+    if (span) openCard(span) // look the word up again with the new choice
   }
 
   // ---------- optional AI ----------
@@ -303,7 +311,7 @@ async function start() {
     timer = setTimeout(() => {
       const roots = [...pending].filter((n) => n.isConnected)
       pending = new Set()
-      processRoots(roots).catch((e) => console.warn("Fluent:", e))
+      processRoots(roots).catch((e) => console.warn("Kató:", e))
     }, 400)
   }).observe(document.body, { childList: true, subtree: true })
 

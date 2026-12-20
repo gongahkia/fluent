@@ -1,14 +1,16 @@
-# Fluent
+# Kató
 
-Learn a language by reading real text in it. Fluent tracks the words you know and shows English only for what's above your level, so the English shrinks as you learn. Everything runs in your browser: no account, no server.
+Learn a language by reading real text in it. Named after [Kató Lomb](https://en.wikipedia.org/wiki/Kat%C3%B3_Lomb), the Hungarian interpreter who learned over a dozen languages mostly by reading novels with a dictionary beside her.
 
-> **Status: early.** Fluent is a browser extension for Chrome and Firefox (Manifest V3). See [ROADMAP.md](ROADMAP.md).
+Kató tracks the words you know and shows English only for what's above your level, so the English shrinks as you learn. Everything runs in your browser: no account, no server.
+
+> **Status: early.** Kató is a browser extension for Chrome and Firefox (Manifest V3). See [ROADMAP.md](ROADMAP.md).
 
 ## Using the extension
 
 1. Build it: `pnpm ext:build` (Chrome) or `pnpm ext:build:firefox`.
 2. Load it unpacked: Chrome → `chrome://extensions` → Developer mode → **Load unpacked** → `.output/chrome-mv3`. Firefox → `about:debugging` → This Firefox → **Load Temporary Add-on** → `.output/firefox-mv3/manifest.json`.
-3. On a page in your target language, click the Fluent toolbar icon and turn on **On this site**. Fluent asks for access to that site only.
+3. On a page in your target language, click the Kató toolbar icon and turn on **On this site**. Kató asks for access to that site only.
 
 Words are tinted by status: blue = new, orange (fading) = learning 1–4, no tint = known or ignored. The toolbar badge shows the share of words on the page you know.
 
@@ -23,7 +25,7 @@ Words are tinted by status: blue = new, orange (fading) = learning 1–4, no tin
 
 ### Immersion mode (English pages)
 
-On an English page, turn Fluent on and set the popup's **Mode** to **Immersion**. Words you saved and are still learning replace their English meaning on the page (one-word meanings only; words marked known or ignored are skipped). Click a swapped word to see the English it replaced. **How often** sets how many words are swapped; the badge shows the count. Nothing is looked up or sent anywhere: it uses your saved words only.
+On an English page, turn Kató on and set the popup's **Mode** to **Immersion**. Words you saved and are still learning replace their English meaning on the page (one-word meanings only; words marked known or ignored are skipped). Click a swapped word to see the English it replaced. **How often** sets how many words are swapped; the badge shows the count. Nothing is looked up or sent anywhere: it uses your saved words only.
 
 ### Optional AI (Chrome)
 
@@ -38,8 +40,8 @@ Everything runs on your device; answers can be wrong and are labelled as AI sugg
 ## Review and moving your words
 
 - **Flashcards** use [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) scheduling. A word saved from a page keeps the sentence it appeared in; the card shows that sentence with the word highlighted. Progress from earlier versions is converted, not reset.
-- **Anki:** Saved words → Export → **Anki deck (.apkg)**, then File → Import in Anki. Cards arrive as new cards in a `Fluent::<language>` deck; exporting again updates the same notes instead of duplicating them.
-- **Lute, LingQ or any CSV/TSV:** Settings → Data → **Import a word list**. Fluent recognises Lute and LingQ exports and lets you pick columns for anything else. Every word gets its status (known words stop being highlighted); words you are still learning that have a meaning also become saved words and flashcards.
+- **Anki:** Saved words → Export → **Anki deck (.apkg)**, then File → Import in Anki. Cards arrive as new cards in a `Kató::<language>` deck; exporting again updates the same notes instead of duplicating them.
+- **Lute, LingQ or any CSV/TSV:** Settings → Data → **Import a word list**. Kató recognises Lute and LingQ exports and lets you pick columns for anything else. Every word gets its status (known words stop being highlighted); words you are still learning that have a meaning also become saved words and flashcards.
 
 Turning a site off reloads the page and gives back the site access.
 
@@ -70,7 +72,7 @@ Profile, saved words, flashcard progress and word statuses are stored in the ext
 
 ## Design
 
-The look is called "Marginalia": Fluent marks pages the way a reader annotates a book.
+The look is called "Marginalia": Kató marks pages the way a reader annotates a book.
 - Words: new words get a dotted blue underline. Learning words get a highlighter stroke that fades as you learn them. Known words are left alone.
 - Text: interface text uses Atkinson Hyperlegible Next (OFL), bundled with the extension so no font is fetched from the web. Text in the language you're learning is always set in a serif.
 - Shared values: colours and page styles live in `extension/lib/marks.js` (the extension) and `src/App.css` (the options page).
@@ -78,9 +80,9 @@ The look is called "Marginalia": Fluent marks pages the way a reader annotates a
 
 ## Translation
 
-**Offline first.** Install a dictionary pack for your language (Settings → Dictionaries) and lookups stay on your device. Packs are built from JMdict or Wiktionary with `tools/build-pack.mjs`; see [CONTRIBUTING.md](CONTRIBUTING.md#dictionary-packs). No packs are hosted yet, so you build the file yourself.
+**Offline first.** Install a dictionary pack for your language (Settings → Dictionaries) and lookups stay on your device. Packs are built from JMdict or Wiktionary with `tools/build-pack.mjs`; see [CONTRIBUTING.md](CONTRIBUTING.md#dictionary-packs). Packs aren't hosted: you build the file yourself from the source data, which keeps its own licence (CC BY-SA) and credits.
 
-**Online lookup** uses free public translation services (Lingva, MyMemory, LibreTranslate), called from the extension's background. **The word you look up is sent to these services**; nothing else from the page is. They have no uptime guarantee. By default ("Automatic") online lookup is used only for languages with no pack installed; you can set it to Always or Never under Settings → Dictionaries. Endpoints are set in `config/translationMappings.json`.
+**Online lookup** uses free public translation services (Lingva, MyMemory, LibreTranslate), called from the extension's background. **The word you look up is sent to these services**; nothing else from the page is. They have no uptime guarantee. Kató asks before the first online lookup (Allow / Keep offline), and you can change your answer under Settings → Dictionaries. In Firefox the answer is stored as the optional "website content" data-collection permission. When allowed, "Automatic" uses online lookup only for languages with no pack installed; you can set it to Always or Never. See [PRIVACY.md](PRIVACY.md). Endpoints are set in `config/translationMappings.json`.
 
 ## Languages
 
@@ -119,4 +121,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-No license has been chosen yet, so default copyright applies and the code can't yet be reused. This will be settled before the first public release.
+Kató is **source available**, not open source: no license is granted, so all rights are reserved. You can read the code and fork it on GitHub (as GitHub's terms allow), but not copy, change or redistribute it. Dictionary data you build packs from (JMdict, Wiktionary) keeps its own CC BY-SA licence and credits.
