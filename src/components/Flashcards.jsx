@@ -12,6 +12,7 @@ import {
   getLevelName,
 } from "@config/languages"
 import { useAuth } from "@/contexts/AuthContext"
+import { formatInterval, isDue, isMature, isNew, previewIntervals, Rating, reviewCard, sentenceParts } from "@/engine/review.js"
 import {
   getFlashcardProgress,
   migrateFlashcardData,
@@ -49,58 +50,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
     easy: "4",
   })
 
-  // Spaced repetition algorithm (SM-2 simplified)
-  const calculateNextReview = (cardInfo, rating) => {
-    const now = new Date()
-    let interval = cardInfo?.interval || 0
-    let easeFactor = cardInfo?.easeFactor || 2.5
-    let repetitions = cardInfo?.repetitions || 0
-
-    switch (rating) {
-      case "again":
-        interval = 0
-        repetitions = 0
-        easeFactor = Math.max(1.3, easeFactor - 0.2)
-        break
-      case "hard":
-        interval = interval === 0 ? 1 : Math.max(interval * 1.2, interval + 1)
-        repetitions += 1
-        easeFactor = Math.max(1.3, easeFactor - 0.15)
-        break
-      case "good":
-        if (repetitions === 0) {
-          interval = 1
-        } else if (repetitions === 1) {
-          interval = 6
-        } else {
-          interval = Math.round(interval * easeFactor)
-        }
-        repetitions += 1
-        break
-      case "easy":
-        if (repetitions === 0) {
-          interval = 4
-        } else {
-          interval = Math.round(interval * easeFactor * 1.3)
-        }
-        repetitions += 1
-        easeFactor = easeFactor + 0.15
-        break
-      default:
-        break
-    }
-
-    const nextReview = new Date(now)
-    nextReview.setDate(nextReview.getDate() + Math.round(interval))
-
-    return {
-      interval,
-      easeFactor,
-      repetitions,
-      lastReviewed: now.toISOString(),
-      nextReview: nextReview.toISOString(),
-    }
-  }
+  const RATING = { again: Rating.Again, hard: Rating.Hard, good: Rating.Good, easy: Rating.Easy } // FSRS via src/engine/review.js
 
   // Initialize card data from database
   useEffect(() => {
@@ -147,13 +97,8 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
       level: word.level,
       source: word.source,
       dateAdded: word.dateAdded,
-      cardInfo: cardData[word.id] || {
-        interval: 0,
-        easeFactor: 2.5,
-        repetitions: 0,
-        lastReviewed: null,
-        nextReview: new Date().toISOString(),
-      },
+      surface: word.surface, // form the word had in the saved sentence
+      cardInfo: cardData[word.id] || {},
     }))
   }
 
@@ -166,26 +111,15 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
     switch (studyMode) {
       case "new": {
         // Words never studied before
-        return allFlashcards.filter(
-          (card) => !cardData[card.id] || cardData[card.id].repetitions === 0
-        )
+        return allFlashcards.filter((card) => isNew(cardData[card.id]))
       }
       case "review": {
         // Words currently being reviewed (not mastered)
-        return allFlashcards.filter(
-          (card) =>
-            cardData[card.id] &&
-            cardData[card.id].repetitions > 0 &&
-            cardData[card.id].interval < 21 // Not mastered (< 3 weeks)
-        )
+        return allFlashcards.filter((card) => !isNew(cardData[card.id]) && !isMature(cardData[card.id])) // not mastered (stability < 3 weeks)
       }
       case "due": {
         // Words that are due for review
-        return allFlashcards.filter((card) => {
-          if (!cardData[card.id]) return true // New cards are always due
-          const nextReview = new Date(cardData[card.id].nextReview)
-          return nextReview <= now
-        })
+        return allFlashcards.filter((card) => isNew(cardData[card.id]) || isDue(cardData[card.id], now)) // new cards are always due
       }
       default:
         return allFlashcards
@@ -210,11 +144,13 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
 
   const flashcards = quizStarted ? shuffledWords : []
   const currentCard = flashcards[currentCardIndex]
+  const intervals = currentCard ? previewIntervals(currentCard.cardInfo) : null // what each rating would schedule
+  const label = (key) => (intervals ? formatInterval(intervals[RATING[key]]) : "")
 
   const handleRating = async (rating) => {
     if (!currentCard || !currentUser) return
 
-    const updatedInfo = calculateNextReview(currentCard.cardInfo, rating)
+    const { progress: updatedInfo } = reviewCard(currentCard.cardInfo, RATING[rating])
     const newCardData = {
       ...cardData,
       [currentCard.id]: updatedInfo,
@@ -295,18 +231,9 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
   // Get statistics
   const getStats = () => {
     const total = allFlashcards.length
-    const newCards = allFlashcards.filter(
-      (card) => !cardData[card.id] || cardData[card.id].repetitions === 0
-    ).length
-    const learning = allFlashcards.filter(
-      (card) =>
-        cardData[card.id] &&
-        cardData[card.id].repetitions > 0 &&
-        cardData[card.id].interval < 21
-    ).length
-    const mature = allFlashcards.filter(
-      (card) => cardData[card.id] && cardData[card.id].interval >= 21
-    ).length
+    const newCards = allFlashcards.filter((card) => isNew(cardData[card.id])).length
+    const mature = allFlashcards.filter((card) => !isNew(cardData[card.id]) && isMature(cardData[card.id])).length
+    const learning = total - newCards - mature
 
     return { total, newCards, learning, mature }
   }
@@ -655,6 +582,15 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                     />
                   </div>
                   <p className="text-xl text-gray-600">{currentCard.reading}</p>
+                  {currentCard.example && (
+                    <div className="flex items-start justify-center gap-2 mt-4 text-lg text-gray-800" data-testid="card-sentence">
+                      <p>
+                        {sentenceParts(cleanExampleText(currentCard.example), [currentCard.surface, currentCard.word]).map((part, i) =>
+                          part.match ? <mark key={i} className="bg-orange-100 text-orange-800 rounded px-0.5">{part.text}</mark> : <span key={i}>{part.text}</span>)}
+                      </p>
+                      <PronunciationButton text={cleanExampleText(currentCard.example)} language={targetLanguage} size="sm" />
+                    </div>
+                  )}
                 </div>
 
                 {showAnswer ? (
@@ -669,18 +605,8 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                         size="default"
                       />
                     </div>
-                    {currentCard.example && (
+                    {currentCard.example && currentCard.exampleTranslation && (
                       <div className="bg-gray-50 rounded-lg p-4 mt-4">
-                        <div className="flex items-start gap-2 mb-2">
-                          <p className="text-gray-800 flex-1">
-                            {cleanExampleText(currentCard.example)}
-                          </p>
-                          <PronunciationButton
-                            text={cleanExampleText(currentCard.example)}
-                            language={targetLanguage}
-                            size="sm"
-                          />
-                        </div>
                         {currentCard.exampleTranslation && (
                           <div className="flex items-start gap-2">
                             <p className="text-gray-600 text-sm flex-1">
@@ -717,7 +643,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                   >
                     <div className="text-lg font-bold">Again</div>
                     <div className="text-xs opacity-90">
-                      &lt;10m ({keybinds.again})
+                      {label("again")} ({keybinds.again})
                     </div>
                   </button>
                   <button
@@ -726,10 +652,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                   >
                     <div className="text-lg font-bold">Hard</div>
                     <div className="text-xs opacity-90">
-                      {currentCard.cardInfo.interval === 0
-                        ? "1d"
-                        : `${Math.round(currentCard.cardInfo.interval * 1.2)}d`}{" "}
-                      ({keybinds.hard})
+                      {label("hard")} ({keybinds.hard})
                     </div>
                   </button>
                   <button
@@ -738,12 +661,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                   >
                     <div className="text-lg font-bold">Good</div>
                     <div className="text-xs opacity-90">
-                      {currentCard.cardInfo.repetitions === 0
-                        ? "1d"
-                        : currentCard.cardInfo.repetitions === 1
-                          ? "6d"
-                          : `${Math.round(currentCard.cardInfo.interval * currentCard.cardInfo.easeFactor)}d`}{" "}
-                      ({keybinds.good})
+                      {label("good")} ({keybinds.good})
                     </div>
                   </button>
                   <button
@@ -752,10 +670,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                   >
                     <div className="text-lg font-bold">Easy</div>
                     <div className="text-xs opacity-90">
-                      {currentCard.cardInfo.repetitions === 0
-                        ? "4d"
-                        : `${Math.round(currentCard.cardInfo.interval * currentCard.cardInfo.easeFactor * 1.3)}d`}{" "}
-                      ({keybinds.easy})
+                      {label("easy")} ({keybinds.easy})
                     </div>
                   </button>
                 </>

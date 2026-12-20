@@ -18,7 +18,14 @@ Words are tinted by status: blue = new, orange (fading) = learning 1–4, no tin
 | Set status | `1`–`4` learning, `k` known, `i` ignore (on the open card or the word under the mouse) |
 | Save to your words | `s` or the card's Save button; saved words appear in flashcards |
 | English for new words | Toolbar popup → **English support** (off by default; uses online translation) |
+| Hear a word or its sentence | 🔊 on the word card, or `p` (uses voices installed in your browser/OS) |
 | Saved words, flashcards, settings, backups | Toolbar popup → **Saved words & flashcards** |
+
+## Review and moving your words
+
+- **Flashcards** use [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) scheduling. A word saved from a page keeps the sentence it appeared in; the card shows that sentence with the word highlighted. Progress from earlier versions is converted, not reset.
+- **Anki:** Saved words → Export → **Anki deck (.apkg)**, then File → Import in Anki. Cards arrive as new cards in a `Fluent::<language>` deck; exporting again updates the same notes instead of duplicating them.
+- **Lute, LingQ or any CSV/TSV:** Settings → Data → **Import a word list**. Fluent recognises Lute and LingQ exports and lets you pick columns for anything else. Every word gets its status (known words stop being highlighted); words you are still learning that have a meaning also become saved words and flashcards.
 
 Turning a site off reloads the page and gives back the site access.
 

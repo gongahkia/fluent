@@ -92,3 +92,30 @@ export const importUserData = async (json, mode = "merge") => {
   if (result.success) await notifyDictionary()
   return result
 }
+
+// word-list import (Lute, LingQ, CSV): every item sets its status; learning items with a meaning also become saved words
+export const importWordList = async (items, { languageCode, languageName, fields }) => {
+  const { becomesSavedWord } = await import("@/engine/wordListImport.js")
+  const result = await wrap(async (s) => {
+    const existing = new Set((await s.listDictionary(languageName)).map((w) => String(w[fields.word] || "").toLowerCase()))
+    let statuses = 0
+    let saved = 0
+    for (const item of items) {
+      await s.setStatus(languageCode, item.word, item.status)
+      statuses++
+      if (!becomesSavedWord(item) || existing.has(item.word.toLowerCase())) continue
+      const now = nowIso()
+      await s.putWord({
+        id: newId(), language: languageName, targetLanguage: languageName,
+        [fields.word]: item.word, [fields.reading]: item.reading || "", [fields.meaning]: item.meaning,
+        [fields.exampleSentence]: item.sentence || "", [fields.exampleTranslation]: "",
+        level: 3, source: "Imported", dateAdded: now, createdAt: now, updatedAt: now,
+      })
+      existing.add(item.word.toLowerCase())
+      saved++
+    }
+    return { statuses, saved }
+  })
+  if (result.success) await notifyDictionary()
+  return result
+}

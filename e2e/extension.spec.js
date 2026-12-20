@@ -1,6 +1,8 @@
 // loads the built Chrome extension (FLUENT_E2E=1 build pre-grants localhost) and drives a local Japanese page
 import { chromium, expect, test } from "@playwright/test"
-import { existsSync, mkdtempSync, rmSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { unzipSync } from "fflate"
+import initSqlJs from "sql.js"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
@@ -21,6 +23,7 @@ function chromiumPath() {
 }
 
 let server, origin, context, profileDir, extensionId, sw
+test.describe.configure({ mode: "serial" }) // the second test reviews what the first one saved
 
 test.beforeAll(async () => {
   if (!existsSync(join(EXT, "manifest.json"))) throw new Error("Build first: pnpm ext:build:e2e")
@@ -121,4 +124,68 @@ test("marks words, groups verb endings, sets status by key, saves a word", async
   expect(off.ok, off.error).toBe(true)
   const scripts = await sw.evaluate(() => globalThis.chrome.scripting.getRegisteredContentScripts())
   expect(scripts).toEqual([])
+})
+
+test("flashcards use FSRS sentence cards; Anki export; Lute import; audio controls", async () => {
+  const options = await context.newPage()
+  await options.goto(`chrome-extension://${extensionId}/options.html`)
+
+  // sentence card: the saved sentence on the front, the word highlighted; buttons show FSRS intervals
+  await options.getByTitle("Practice Quiz").click()
+  await options.getByRole("button", { name: /Start Random Quiz \(1 words\)/ }).click()
+  const sentence = options.getByTestId("card-sentence")
+  await expect(sentence).toContainText("今日は雪がふりましたね。")
+  await expect(sentence.locator("mark")).toHaveText("雪")
+  await options.keyboard.press(" ")
+  await expect(options.getByRole("button", { name: /Again\s*1m/ })).toBeVisible()
+  await expect(options.getByRole("button", { name: /Good\s*10m/ })).toBeVisible()
+  await options.getByRole("button", { name: /Good\s*10m/ }).click()
+  const readProgress = () => options.evaluate(async () => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open("fluent"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) })
+    return new Promise((res) => { const q = db.transaction("flashcards").objectStore("flashcards").getAll(); q.onsuccess = () => res(q.result) })
+  })
+  await expect.poll(async () => (await readProgress()).length).toBe(1) // saved asynchronously after the click
+  const progress = await readProgress()
+  expect(progress[0].fsrs.reps).toBe(1)
+  expect(progress[0].state).toBe(1) // FSRS learning step
+
+  // Anki export: a real .apkg (zip with a schema-11 collection holding the saved word)
+  await options.getByRole("button", { name: "Exit Quiz" }).click()
+  await options.getByTitle("Export").click()
+  const [download] = await Promise.all([options.waitForEvent("download"), options.getByRole("button", { name: "Anki deck (.apkg)" }).click()])
+  expect(download.suggestedFilename()).toMatch(/^fluent-japanese-\d{4}-\d{2}-\d{2}\.apkg$/)
+  await expect(options.getByRole("status")).toContainText("1 card downloaded")
+  const files = unzipSync(readFileSync(await download.path()))
+  const SQL = await initSqlJs()
+  const col = new SQL.Database(files["collection.anki2"])
+  const flds = col.exec("SELECT flds FROM notes")[0].values[0][0].split("\x1f")
+  expect(flds[0]).toBe("雪")
+  expect(flds[3]).toBe("今日は<b>雪</b>がふりましたね。")
+  col.close()
+
+  // Lute import: other languages skipped, statuses set, learning word with a meaning saved
+  await options.getByRole("banner").getByRole("button", { name: "Settings" }).click()
+  await options.getByRole("button", { name: "Data" }).click()
+  const lute = "term,parent,translation,language,tags,added,status,link_status,pronunciation\n今日,,today,Japanese,,,W,,きょう\n本,,book,Japanese,,,2,,ほん\nperro,,dog,Spanish,,,1,,\n"
+  await options.locator('input[aria-label="Word list file"]').setInputFiles({ name: "lute-terms.csv", mimeType: "text/csv", buffer: Buffer.from(lute) })
+  const box = options.getByTestId("word-list-import")
+  await expect(box).toContainText("Lute export")
+  await expect(box).toContainText("2 words; 1 rows in other languages skipped")
+  await box.getByRole("button", { name: "Import 2 words" }).click()
+  await expect(box.getByRole("status")).toHaveText("Set the status of 2 words; 1 added to your saved words and flashcards.")
+  const ext = await extensionPage()
+  const statuses = await message(ext, "fluent:statuses", { language: "ja", lemmas: ["今日", "本"] })
+  expect(statuses.data).toEqual({ 今日: 5, 本: 2 })
+
+  // back on the page: imported known word is no longer highlighted as new; card offers word and sentence audio
+  const page = await context.newPage()
+  await page.goto(`${origin}/`)
+  const tabId = await sw.evaluate(async (url) => (await globalThis.chrome.tabs.query({ url: `${url}/*` })).at(-1).id, origin)
+  expect((await message(ext, "fluent:siteEnable", { origin, tabId })).ok).toBe(true)
+  await expect(page.locator('#p1 .fluent-w[data-lemma="今日"]')).toHaveAttribute("data-s", "5", { timeout: 30_000 })
+  await page.locator('#p1 .fluent-w[data-lemma="雪"]').click()
+  const card = page.locator("fluent-word-card .card")
+  await expect(card.getByRole("button", { name: "Play word (p)" })).toHaveCount(1)
+  await expect(card.getByRole("button", { name: "Play sentence" })).toHaveCount(1)
+  await expect(card.locator(".sentence")).toContainText("今日は雪がふりましたね。")
 })

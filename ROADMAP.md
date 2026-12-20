@@ -59,6 +59,8 @@ Firebase was replaced by a local-storage adapter with the same API (`src/service
 - Permissions: request site access on demand where possible rather than all sites
 
 ## Phase 3: Review and portability
+**Status: done, not yet committed.** FSRS via `ts-fsrs` (old SM-2 progress converted); `.apkg` export built with `sql.js` (WebAssembly SQLite, loaded only on export) and checked by importing into Anki 26.09; Lute/LingQ/CSV import with column mapping; play buttons on the word card. The extension's CSP now allows `wasm-unsafe-eval` on its own pages for `sql.js`. Not verified: actual speech output (headless test browsers have no voices) and real Lute/LingQ export files (formats taken from their docs and forum reports).
+
 - Built-in spaced repetition (FSRS), cards made from the sentence each word was saved in
 - Anki export (`.apkg` or CSV)
 - Import word lists from Lute and LingQ (CSV)

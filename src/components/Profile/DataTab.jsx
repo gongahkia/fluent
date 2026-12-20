@@ -1,6 +1,7 @@
 import { Download, Upload } from "lucide-react"
 import { useRef, useState } from "react"
 import { exportUserData, importUserData } from "@/services/localDatabaseService"
+import WordListImport from "./WordListImport"
 
 // backup and restore of everything Fluent stores in this browser
 const DataTab = () => {
@@ -51,6 +52,7 @@ const DataTab = () => {
       </div>
       <p className="text-xs text-gray-500">Importing merges with what's here; entries with the same ID are overwritten.</p>
       {message && <p className={`text-sm ${message.error ? "text-red-600" : "text-green-700"}`}>{message.text}</p>}
+      <WordListImport />
     </div>
   )
 }

@@ -16,6 +16,7 @@ import React, { useState, useEffect } from "react"
 import { getLanguageByName, getLevelColor, getLevelName } from "@config/languages"
 import { PronunciationButton } from "./ui/PronunciationButton"
 import { DictionaryListSkeleton } from "./ui/skeleton"
+import { exportAnkiDeck } from "@/services/ankiExport.js"
 
 const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, onOpenPractice }) => {
   // Get language configuration
@@ -207,6 +208,20 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
     setShowExportDropdown(false)
   }
 
+  // Export as an Anki deck (.apkg)
+  const [ankiStatus, setAnkiStatus] = useState("")
+  const exportAnki = async () => {
+    setShowExportDropdown(false)
+    setAnkiStatus("Building Anki deck…")
+    try {
+      const count = await exportAnkiDeck(userDictionary, { languageName: languageConfig.name || targetLanguage, fields: langFields })
+      setAnkiStatus(`Anki deck with ${count} card${count === 1 ? "" : "s"} downloaded. In Anki: File → Import.`)
+    } catch (e) {
+      console.error("Anki export failed:", e)
+      setAnkiStatus(`Anki export failed: ${e.message}`)
+    }
+  }
+
   // Export as TXT
   const exportTXT = () => {
     const lines = userDictionary.map(word => {
@@ -291,13 +306,21 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                   </button>
                   <button
                     onClick={exportTXT}
-                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors rounded-b-lg"
+                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
                   >
                     <FileText className="w-4 h-4" />
                     TXT
                   </button>
+                  <button
+                    onClick={exportAnki}
+                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors rounded-b-lg"
+                  >
+                    <FileText className="w-4 h-4" />
+                    Anki deck (.apkg)
+                  </button>
                 </div>
               )}
+              {ankiStatus && <p role="status" className="absolute right-0 mt-2 w-72 text-xs text-gray-600 bg-white border border-gray-200 rounded p-2 shadow z-10">{ankiStatus}</p>}
             </div>
 
             {/* Practice Button */}

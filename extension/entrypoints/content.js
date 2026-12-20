@@ -8,6 +8,7 @@ import { STATUS } from "@/engine/status.js"
 import { MSG, send } from "../lib/messages"
 import { SKIP_TAGS, batchByLength, buildPieces, mapLimit, shortGloss } from "../lib/pageText"
 import { createWordCard } from "../lib/wordCard"
+import { createSpeaker } from "../lib/speech"
 
 const MAX_ENGLISH_LOOKUPS = 300 // per page, to keep online translation calls bounded
 const STYLE = `
@@ -51,10 +52,14 @@ async function start() {
   style.textContent = STYLE
   document.documentElement.appendChild(style)
 
+  const speaker = createSpeaker()
   const card = createWordCard({
     onStatus: (lemma, status) => setStatus(lemma, status),
     onSave: (state) => saveWord(state),
+    onSpeak: (text) => speaker.speak(text, language),
+    canSpeak: () => speaker.canSpeak(language),
   })
+  speaker.onVoices(() => card.open && card.update({})) // Chrome lists voices late; re-enable play buttons
 
   // ---------- page scanning ----------
   function acceptText(node) {
@@ -185,7 +190,7 @@ async function start() {
 
   async function openCard(span) {
     const lemma = span.dataset.lemma
-    const state = { text: span.dataset.original, lemma, reading: span.dataset.reading || null, status: statusOf.get(lemma) ?? STATUS.UNKNOWN, loading: true, online: true, span }
+    const state = { text: span.dataset.original, lemma, reading: span.dataset.reading || null, status: statusOf.get(lemma) ?? STATUS.UNKNOWN, loading: true, online: true, span, sentence: sentenceAround(span) }
     card.show(span, state)
     const [result, s] = await Promise.all([
       send(MSG.LOOKUP, { language, token: { text: state.text, lemma, reading: state.reading } }).catch(() => null),
@@ -195,7 +200,7 @@ async function start() {
   }
 
   async function saveWord(state) {
-    const { saved } = await send(MSG.SAVE_WORD, { language, token: { text: state.text, lemma: state.lemma, reading: state.reading }, lookup: state.lookup, sentence: state.span ? sentenceAround(state.span) : "" })
+    const { saved } = await send(MSG.SAVE_WORD, { language, token: { text: state.text, lemma: state.lemma, reading: state.reading }, lookup: state.lookup, sentence: state.sentence || "" })
     card.update({ saved: true })
     if (saved && (statusOf.get(state.lemma) ?? STATUS.UNKNOWN) === STATUS.UNKNOWN) {
       applyStatus(state.lemma, STATUS.LEARNING_1)
@@ -236,6 +241,9 @@ async function start() {
     } else if (key === "s" && card.open) {
       e.preventDefault()
       saveWord(card.state)
+    } else if (key === "p" && card.open) {
+      e.preventDefault()
+      speaker.speak(card.state.text, language)
     }
   }, true)
 

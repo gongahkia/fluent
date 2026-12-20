@@ -35,13 +35,16 @@
     "@tailwindcss/vite": "^4.1.7",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "fflate": "^0.8.4",
     "framer-motion": "^12.15.0",
     "kuromojin": "^3.0.1",
     "lucide-react": "^0.510.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "sql.js": "^1.17.0",
     "tailwind-merge": "^3.3.0",
     "tailwindcss": "^4.1.7",
+    "ts-fsrs": "^6.0.1",
     "zod": "^3.24.4"
   },
   "devDependencies": {

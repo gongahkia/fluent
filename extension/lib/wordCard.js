@@ -19,6 +19,9 @@ button.s[aria-pressed="true"] { background: #ea580c; border-color: #ea580c; colo
 button.save { width: 100%; margin-top: 8px; padding: 6px; border: 0; border-radius: 6px; background: #ea580c; color: #fff; cursor: pointer; font: inherit; }
 button.save:disabled { background: #fdba74; cursor: default; }
 .keys { color: #9ca3af; font-size: 11px; margin-top: 6px; }
+button.play { border: 0; background: none; cursor: pointer; font-size: 15px; padding: 0 2px; color: #ea580c; }
+button.play:disabled { color: #d1d5db; cursor: default; }
+.sentence { margin-top: 6px; font-size: 13px; color: #374151; display: flex; gap: 4px; align-items: flex-start; }
 `
 
 const STATUS_BUTTONS = [
@@ -26,7 +29,7 @@ const STATUS_BUTTONS = [
   [STATUS.KNOWN, "Known", "Known (k)"], [STATUS.IGNORED, "Ignore", "Ignore: names, numbers (i)"],
 ]
 
-export function createWordCard({ onStatus, onSave, onClose }) {
+export function createWordCard({ onStatus, onSave, onClose, onSpeak, canSpeak = () => false }) {
   const host = document.createElement("fluent-word-card")
   host.dataset.fluentUi = "1"
   const root = host.attachShadow({ mode: "open" })
@@ -50,11 +53,21 @@ export function createWordCard({ onStatus, onSave, onClose }) {
 
   function render() {
     if (!current) return
-    const { text, lemma, reading, status, lookup, loading, saved, online } = current
+    const { text, lemma, reading, status, lookup, loading, saved, online, sentence } = current
+    const voice = canSpeak()
+    const playButton = (what, label) => {
+      const b = el("button", "play", "🔊")
+      b.setAttribute("aria-label", label)
+      b.title = voice ? label : "No voice for this language is installed in your browser or system"
+      b.disabled = !voice
+      b.onclick = () => onSpeak?.(what)
+      return b
+    }
     card.replaceChildren()
     const head = el("div", "head")
     head.append(el("span", "word", text))
     if (reading && reading !== text) head.append(el("span", "reading", reading))
+    head.append(playButton(text, "Play word (p)"))
     const close = el("button", "close", "×")
     close.setAttribute("aria-label", "Close")
     close.onclick = () => hide()
@@ -66,6 +79,11 @@ export function createWordCard({ onStatus, onSave, onClose }) {
       : el("div", "meaning muted", online ? "No meaning found." : "No offline dictionary yet; online lookup is off.")
     card.append(meaning)
     if (lookup?.source === "online") card.append(el("div", "source", "Machine translation"))
+    if (sentence) {
+      const line = el("div", "sentence")
+      line.append(playButton(sentence, "Play sentence"), el("span", null, sentence))
+      card.append(line)
+    }
     const row = el("div", "row")
     for (const [value, label, title] of STATUS_BUTTONS) {
       const b = el("button", "s", label)
@@ -79,7 +97,7 @@ export function createWordCard({ onStatus, onSave, onClose }) {
     save.disabled = Boolean(saved)
     save.onclick = () => onSave(current)
     card.append(save)
-    card.append(el("div", "keys", "Keys: 1–4 learning · k known · i ignore · s save · Esc close"))
+    card.append(el("div", "keys", "Keys: 1–4 learning · k known · i ignore · s save · p play · Esc close"))
   }
 
   function position(anchor) {

@@ -111,6 +111,7 @@ export default defineBackground(() => {
         targetLanguage: languageName,
         [fields.word]: token.lemma || token.text,
         [fields.reading]: lookup?.reading || token.reading || "",
+        surface: token.text !== (token.lemma || token.text) ? token.text : "", // form seen on the page, for sentence cards
         [fields.meaning]: lookup?.glosses?.slice(0, 3).join("; ") || "",
         [fields.exampleSentence]: sentence || "",
         [fields.exampleTranslation]: "",

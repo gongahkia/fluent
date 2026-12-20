@@ -28,6 +28,7 @@ export default defineConfig({
     permissions: ['storage', 'scripting', 'activeTab'],
     host_permissions: [...providerHosts, ...(E2E ? ['http://localhost/*', 'http://127.0.0.1/*'] : [])], // translation services only
     optional_host_permissions: ['*://*/*'], // asked per site when the user turns Fluent on there
+    content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" }, // sql.js (WebAssembly SQLite) builds Anki decks; allows compiling WASM only, not JS eval
     icons: { 16: 'icon/16.png', 32: 'icon/32.png', 48: 'icon/48.png', 128: 'icon/128.png' },
     action: { default_title: 'Fluent', default_icon: { 16: 'icon/16.png', 32: 'icon/32.png' } },
     ...(browser === 'firefox' ? { browser_specific_settings: { gecko: { id: 'fluent-reader@example.org', strict_min_version: '128.0' } } } : {}), // placeholder ID until a real one is chosen
