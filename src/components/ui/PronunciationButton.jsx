@@ -4,7 +4,7 @@
  * Uses Web Speech API via pronunciationService
  */
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Volume2, VolumeX, Loader2 } from 'lucide-react';
 import { Button } from './button';
 import { cn } from '@/lib/utils';
@@ -15,7 +15,7 @@ let playbackQueue = Promise.resolve();
 
 function enqueuePlayback(task) {
   const run = playbackQueue.then(task, task);
-  playbackQueue = run.catch(() => {});
+  playbackQueue = run.catch(() => undefined); // keep the queue going after a failed playback
   return run;
 }
 

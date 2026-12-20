@@ -1,29 +1,29 @@
 import {
   ArrowLeft,
-  BookOpen,
   RotateCcw,
   Settings,
   Shuffle,
 } from "lucide-react"
-import React, { useEffect, useState } from "react"
-import {
-  getLanguageByName,
-  getLevelColor,
-  getLevelName,
-} from "@config/languages"
+import { useEffect, useRef, useState } from "react"
+import { AI_TASKS, buildPrompt, parseCloze } from "@/engine/ai.js"
+import { generate } from "@/services/aiService"
+import { getLanguageByName } from "@config/languages"
 import { useAuth } from "@/contexts/AuthContext"
+import { formatInterval, isDue, isMature, isNew, previewIntervals, Rating, reviewCard, sentenceParts } from "@/engine/review.js"
 import {
   getFlashcardProgress,
   migrateFlashcardData,
   saveFlashcardProgress,
-} from "@/services/firebaseDatabaseService"
+} from "@/services/localDatabaseService"
 import { PronunciationButton } from "./ui/PronunciationButton"
 
 const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
   // Get language configuration
   const targetLanguage = userProfile?.targetLanguage || "Japanese"
+  const learning = userProfile?.settings?.learning || {}
+  const [cloze, setCloze] = useState(null) // { id, loading?, data?, error? } AI example for the current card only; never saved
   const languageConfig = getLanguageByName(targetLanguage)
-  const langLabels = languageConfig.uiLabels
+  const _langLabels = languageConfig.uiLabels
   const langFields = languageConfig.dictionaryFields
   const { currentUser } = useAuth()
 
@@ -49,58 +49,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
     easy: "4",
   })
 
-  // Spaced repetition algorithm (SM-2 simplified)
-  const calculateNextReview = (cardInfo, rating) => {
-    const now = new Date()
-    let interval = cardInfo?.interval || 0
-    let easeFactor = cardInfo?.easeFactor || 2.5
-    let repetitions = cardInfo?.repetitions || 0
-
-    switch (rating) {
-      case "again":
-        interval = 0
-        repetitions = 0
-        easeFactor = Math.max(1.3, easeFactor - 0.2)
-        break
-      case "hard":
-        interval = interval === 0 ? 1 : Math.max(interval * 1.2, interval + 1)
-        repetitions += 1
-        easeFactor = Math.max(1.3, easeFactor - 0.15)
-        break
-      case "good":
-        if (repetitions === 0) {
-          interval = 1
-        } else if (repetitions === 1) {
-          interval = 6
-        } else {
-          interval = Math.round(interval * easeFactor)
-        }
-        repetitions += 1
-        break
-      case "easy":
-        if (repetitions === 0) {
-          interval = 4
-        } else {
-          interval = Math.round(interval * easeFactor * 1.3)
-        }
-        repetitions += 1
-        easeFactor = easeFactor + 0.15
-        break
-      default:
-        break
-    }
-
-    const nextReview = new Date(now)
-    nextReview.setDate(nextReview.getDate() + Math.round(interval))
-
-    return {
-      interval,
-      easeFactor,
-      repetitions,
-      lastReviewed: now.toISOString(),
-      nextReview: nextReview.toISOString(),
-    }
-  }
+  const RATING = { again: Rating.Again, hard: Rating.Hard, good: Rating.Good, easy: Rating.Easy } // FSRS via src/engine/review.js
 
   // Initialize card data from database
   useEffect(() => {
@@ -147,13 +96,8 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
       level: word.level,
       source: word.source,
       dateAdded: word.dateAdded,
-      cardInfo: cardData[word.id] || {
-        interval: 0,
-        easeFactor: 2.5,
-        repetitions: 0,
-        lastReviewed: null,
-        nextReview: new Date().toISOString(),
-      },
+      surface: word.surface, // form the word had in the saved sentence
+      cardInfo: cardData[word.id] || {},
     }))
   }
 
@@ -166,26 +110,15 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
     switch (studyMode) {
       case "new": {
         // Words never studied before
-        return allFlashcards.filter(
-          (card) => !cardData[card.id] || cardData[card.id].repetitions === 0
-        )
+        return allFlashcards.filter((card) => isNew(cardData[card.id]))
       }
       case "review": {
         // Words currently being reviewed (not mastered)
-        return allFlashcards.filter(
-          (card) =>
-            cardData[card.id] &&
-            cardData[card.id].repetitions > 0 &&
-            cardData[card.id].interval < 21 // Not mastered (< 3 weeks)
-        )
+        return allFlashcards.filter((card) => !isNew(cardData[card.id]) && !isMature(cardData[card.id])) // not mastered (stability < 3 weeks)
       }
       case "due": {
         // Words that are due for review
-        return allFlashcards.filter((card) => {
-          if (!cardData[card.id]) return true // New cards are always due
-          const nextReview = new Date(cardData[card.id].nextReview)
-          return nextReview <= now
-        })
+        return allFlashcards.filter((card) => isNew(cardData[card.id]) || isDue(cardData[card.id], now)) // new cards are always due
       }
       default:
         return allFlashcards
@@ -210,11 +143,25 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
 
   const flashcards = quizStarted ? shuffledWords : []
   const currentCard = flashcards[currentCardIndex]
+  const intervals = currentCard ? previewIntervals(currentCard.cardInfo) : null // what each rating would schedule
+  const label = (key) => (intervals ? formatInterval(intervals[RATING[key]]) : "")
+
+  // optional AI: a fresh fill-in-the-blank sentence for the word on this card
+  const makeCloze = async (card) => {
+    setCloze({ id: card.id, loading: true })
+    try {
+      const reply = await generate(buildPrompt(AI_TASKS.CLOZE, { languageName: targetLanguage, word: card.word, level: userProfile?.level }), { engine: learning.aiEngine, modelId: learning.aiModel })
+      const data = parseCloze(reply, card.word)
+      setCloze(data ? { id: card.id, data } : { id: card.id, error: "The model's answer did not use the word; try again." })
+    } catch (e) {
+      setCloze({ id: card.id, error: e.message })
+    }
+  }
 
   const handleRating = async (rating) => {
     if (!currentCard || !currentUser) return
 
-    const updatedInfo = calculateNextReview(currentCard.cardInfo, rating)
+    const { progress: updatedInfo } = reviewCard(currentCard.cardInfo, RATING[rating])
     const newCardData = {
       ...cardData,
       [currentCard.id]: updatedInfo,
@@ -259,6 +206,9 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
     }
   }
 
+  const ratingRef = useRef(handleRating) // keyboard handler always calls the latest handleRating (it closes over the current card)
+  ratingRef.current = handleRating
+
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyPress = (e) => {
@@ -273,16 +223,16 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
         e.preventDefault()
       } else if (showAnswer) {
         if (e.key === keybinds.again) {
-          handleRating("again")
+          ratingRef.current("again")
           e.preventDefault()
         } else if (e.key === keybinds.hard) {
-          handleRating("hard")
+          ratingRef.current("hard")
           e.preventDefault()
         } else if (e.key === keybinds.good) {
-          handleRating("good")
+          ratingRef.current("good")
           e.preventDefault()
         } else if (e.key === keybinds.easy) {
-          handleRating("easy")
+          ratingRef.current("easy")
           e.preventDefault()
         }
       }
@@ -290,28 +240,20 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
 
     window.addEventListener("keydown", handleKeyPress)
     return () => window.removeEventListener("keydown", handleKeyPress)
-  }, [showAnswer, keybinds, currentCard, quizStarted])
+  }, [showAnswer, keybinds, quizStarted])
 
   // Get statistics
   const getStats = () => {
     const total = allFlashcards.length
-    const newCards = allFlashcards.filter(
-      (card) => !cardData[card.id] || cardData[card.id].repetitions === 0
-    ).length
-    const learning = allFlashcards.filter(
-      (card) =>
-        cardData[card.id] &&
-        cardData[card.id].repetitions > 0 &&
-        cardData[card.id].interval < 21
-    ).length
-    const mature = allFlashcards.filter(
-      (card) => cardData[card.id] && cardData[card.id].interval >= 21
-    ).length
+    const newCards = allFlashcards.filter((card) => isNew(cardData[card.id])).length
+    const mature = allFlashcards.filter((card) => !isNew(cardData[card.id]) && isMature(cardData[card.id])).length
+    const learning = total - newCards - mature
 
     return { total, newCards, learning, mature }
   }
 
   const stats = getStats()
+  const keyName = (k) => (k === " " ? "Space" : k) // shown in labels and hints
 
   // Show initial view with Start Quiz button
   if (!quizStarted) {
@@ -321,7 +263,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
         <div className="mb-6">
           <div className="flex items-center gap-3 mb-2">
             {onBack && (
-              <button
+              <button type="button"
                 onClick={onBack}
                 className="p-2 text-gray-600 hover:text-gray-900 transition-colors rounded-lg hover:bg-gray-100"
                 title="Back to Saved Words"
@@ -330,59 +272,58 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
               </button>
             )}
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Practice Quiz</h1>
-              <p className="text-sm text-gray-600 mt-1">
-                Test yourself on all your saved words
+              <h1 className="text-[28px] leading-tight font-bold text-gray-900">Practice</h1>
+              <p className="text-gray-600 mt-1">
+                Cards come back on a schedule (FSRS) based on how well you remembered them.
               </p>
             </div>
           </div>
         </div>
 
         {/* Statistics */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
-          <h2 className="text-sm font-semibold text-gray-700 mb-4">
-            Your Progress
-          </h2>
+        <div className="border-y border-gray-200 py-5 mb-8">
+          <h2 className="sr-only">Your progress</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
             <div>
               <div className="text-2xl font-bold text-gray-900">
                 {stats.total}
               </div>
-              <div className="text-xs text-gray-600">Total Words</div>
+              <div className="text-sm text-gray-600">Saved</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-orange-600">
+              <div className="text-2xl font-bold text-ink-blue dark:text-[#8FA8FF]">
                 {stats.newCards}
               </div>
-              <div className="text-xs text-gray-600">New</div>
+              <div className="text-sm text-gray-600">New</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-orange-600">
+              <div className="text-2xl font-bold text-orange-700 dark:text-[#FF8A5C]">
                 {stats.learning}
               </div>
-              <div className="text-xs text-gray-600">Learning</div>
+              <div className="text-sm text-gray-600">Learning</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-amber-600">
+              <div className="text-2xl font-bold text-gray-900">
                 {stats.mature}
               </div>
-              <div className="text-xs text-gray-600">Mature</div>
+              <div className="text-sm text-gray-600">Well learned</div>
             </div>
           </div>
         </div>
 
         {/* Study Mode Selection */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
-          <h2 className="text-sm font-semibold text-gray-700 mb-4">
-            Study Mode
+        <div className="mb-8">
+          <h2 className="font-semibold text-gray-900 mb-3">
+            What to practise
           </h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <button
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-gray-200 border border-gray-200 rounded overflow-hidden">
+            <button type="button"
               onClick={() => handleStudyModeChange("due")}
-              className={`px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+              aria-pressed={studyMode === "due"}
+              className={`px-4 py-3 text-sm text-left transition-colors ${
                 studyMode === "due"
-                  ? "bg-orange-500 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  ? "bg-gray-100 text-gray-900 shadow-[inset_0_-2px_0_var(--color-gray-900)]"
+                  : "bg-white text-gray-700 hover:bg-gray-50"
               }`}
             >
               <div className="font-bold">Due</div>
@@ -397,34 +338,37 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                 words
               </div>
             </button>
-            <button
+            <button type="button"
               onClick={() => handleStudyModeChange("new")}
-              className={`px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+              aria-pressed={studyMode === "new"}
+              className={`px-4 py-3 text-sm text-left transition-colors ${
                 studyMode === "new"
-                  ? "bg-orange-500 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  ? "bg-gray-100 text-gray-900 shadow-[inset_0_-2px_0_var(--color-gray-900)]"
+                  : "bg-white text-gray-700 hover:bg-gray-50"
               }`}
             >
               <div className="font-bold">New</div>
               <div className="text-xs opacity-90">{stats.newCards} words</div>
             </button>
-            <button
+            <button type="button"
               onClick={() => handleStudyModeChange("review")}
-              className={`px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+              aria-pressed={studyMode === "review"}
+              className={`px-4 py-3 text-sm text-left transition-colors ${
                 studyMode === "review"
-                  ? "bg-orange-500 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  ? "bg-gray-100 text-gray-900 shadow-[inset_0_-2px_0_var(--color-gray-900)]"
+                  : "bg-white text-gray-700 hover:bg-gray-50"
               }`}
             >
               <div className="font-bold">Review</div>
               <div className="text-xs opacity-90">{stats.learning} words</div>
             </button>
-            <button
+            <button type="button"
               onClick={() => handleStudyModeChange("all")}
-              className={`px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+              aria-pressed={studyMode === "all"}
+              className={`px-4 py-3 text-sm text-left transition-colors ${
                 studyMode === "all"
-                  ? "bg-amber-500 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  ? "bg-gray-100 text-gray-900 shadow-[inset_0_-2px_0_var(--color-gray-900)]"
+                  : "bg-white text-gray-700 hover:bg-gray-50"
               }`}
             >
               <div className="font-bold">All</div>
@@ -435,38 +379,35 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
 
         {/* Start Quiz Button */}
         {getFilteredFlashcards().length > 0 ? (
-          <div className="text-center">
-            <button
+          <div>
+            <button type="button"
               onClick={handleStartQuiz}
-              className="inline-flex items-center gap-3 px-8 py-4 bg-orange-600 text-white rounded-lg font-medium text-lg hover:bg-orange-700 transition-colors shadow-lg"
+              className="inline-flex items-center gap-3 px-6 py-3 bg-orange-600 text-white rounded font-semibold text-lg hover:bg-orange-700 transition-colors"
             >
-              <Shuffle className="w-6 h-6" />
+              <Shuffle className="w-5 h-5" aria-hidden="true" />
               Start Random Quiz ({getFilteredFlashcards().length} words)
             </button>
           </div>
         ) : (
-          <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
-            <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <BookOpen className="w-8 h-8 text-orange-600" />
-            </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
+          <div className="py-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
               {stats.total === 0
-                ? "No Saved Words Yet"
+                ? "No saved words yet"
                 : studyMode === "new"
-                  ? "No New Words"
+                  ? "No new words"
                   : studyMode === "due"
-                    ? "No Cards Due!"
+                    ? "Nothing due right now"
                     : studyMode === "review"
-                      ? "No Words to Review"
-                      : "No Words Available"}
+                      ? "No words to review"
+                      : "No words in this group"}
             </h3>
             <p className="text-gray-600">
               {stats.total === 0
-                ? "Start saving words from the learning feed to practice!"
+                ? "Save words while you read (click a word, then Save to my words) and they appear here."
                 : studyMode === "new"
                   ? "All words have been studied at least once."
                   : studyMode === "due"
-                    ? "Great job! You're all caught up for today."
+                    ? "You're up to date. Cards come back when they're due."
                     : studyMode === "review"
                       ? "No words are currently in review."
                       : "Try selecting a different study mode."}
@@ -484,8 +425,8 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
       <div className="mb-6">
         <div className="flex items-center justify-between mb-2">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Practice Quiz</h1>
-            <p className="text-sm text-gray-600">
+            <h1 className="text-[28px] leading-tight font-bold text-gray-900">Practice</h1>
+            <p className="text-gray-600">
               {studyMode === "all"
                 ? "All words"
                 : studyMode === "new"
@@ -496,23 +437,23 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <button type="button"
               onClick={() => setShowSettings(!showSettings)}
               className="p-2 text-gray-600 hover:text-gray-900 transition-colors"
               title="Settings"
             >
               <Settings className="w-5 h-5" />
             </button>
-            <button
+            <button type="button"
               onClick={resetProgress}
               className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
               <span className="text-sm">Reset</span>
             </button>
-            <button
+            <button type="button"
               onClick={onBack || handleBackToStart}
-              className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+              className="px-3 py-2 text-sm border border-gray-300 text-gray-800 rounded hover:bg-gray-50 transition-colors"
             >
               Exit Quiz
             </button>
@@ -590,7 +531,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                   />
                 </div>
               </div>
-              <button
+              <button type="button"
                 onClick={() => setShowSettings(false)}
                 className="mt-6 w-full bg-orange-600 text-white py-2 rounded-lg hover:bg-orange-700 transition-colors"
               >
@@ -617,9 +558,9 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                   </span>
                 )}
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
+              <div className="w-full bg-gray-200 h-[3px]">
                 <div
-                  className="bg-orange-500 h-2 rounded-full transition-all duration-300"
+                  className="bg-gray-900 h-[3px] transition-[width] duration-300 motion-reduce:transition-none"
                   style={{
                     width: `${((currentCardIndex + 1) / flashcards.length) * 100}%`,
                   }}
@@ -628,24 +569,16 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
             </div>
 
             {/* Flashcard */}
-            <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-8 mb-6 min-h-96 flex flex-col justify-center">
+            <div className="relative bg-white rounded border border-gray-200 shadow-[0_16px_40px_rgba(27,34,51,.10)] dark:shadow-none px-6 py-10 sm:px-10 mb-6 min-h-96 flex flex-col justify-center">
+              <span aria-hidden="true" className="absolute -top-px right-10 w-3.5 h-7 bg-orange-500 [clip-path:polygon(0_0,100%_0,100%_100%,50%_74%,0_100%)]" />
               <div className="text-center">
-                <div className="mb-4 flex items-center justify-center gap-2">
-                  <span
-                    className={`inline-block px-3 py-1 rounded-full text-white text-sm font-medium ${getLevelColor(languageConfig.id, currentCard.level)}`}
-                  >
-                    {getLevelName(languageConfig.id, currentCard.level)}
-                  </span>
-                  {currentCard.cardInfo.interval > 0 && (
-                    <span className="inline-block px-3 py-1 rounded-full bg-gray-200 text-gray-700 text-sm font-medium">
-                      Interval: {Math.round(currentCard.cardInfo.interval)}d
-                    </span>
-                  )}
-                </div>
+                {currentCard.cardInfo.interval > 0 && (
+                  <p className="mb-4 text-sm text-gray-600">Last gap: {Math.round(currentCard.cardInfo.interval)} days</p>
+                )}
 
                 <div className="mb-6">
                   <div className="flex items-center justify-center gap-3 mb-3">
-                    <h2 className="text-5xl font-bold text-gray-900">
+                    <h2 className="tl text-6xl text-gray-900" lang={languageConfig.id}>
                       {currentCard.word}
                     </h2>
                     <PronunciationButton
@@ -654,13 +587,35 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                       size="lg"
                     />
                   </div>
-                  <p className="text-xl text-gray-600">{currentCard.reading}</p>
+                  <p className="tl text-xl text-gray-600" lang={languageConfig.id}>{currentCard.reading}</p>
+                  {learning.aiEnabled && (cloze?.id !== currentCard.id ? (
+                    <button type="button" onClick={() => makeCloze(currentCard)} className="mt-3 text-sm text-orange-700 underline">New example sentence (AI)</button>
+                  ) : (
+                    <div className="tl mt-6 border border-dashed border-gray-300 rounded p-3 text-gray-800" data-testid="ai-cloze">
+                      {cloze.loading ? <p className="text-sm">Thinking… (on-device AI)</p> : cloze.error ? <p className="text-sm text-red-600">{cloze.error}</p> : (
+                        <>
+                          <p className="text-lg">{cloze.data.before}<mark className="bg-marker/45 text-gray-900 rounded-sm px-1">{showAnswer ? cloze.data.answer : "＿＿"}</mark>{cloze.data.after}</p>
+                          {showAnswer && cloze.data.translation && <p className="font-sans text-sm text-gray-600 mt-1">{cloze.data.translation}</p>}
+                          <p className="font-sans text-xs text-gray-500 mt-1">AI suggestion: may be wrong</p>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                  {currentCard.example && (
+                    <div className="tl flex items-start justify-center gap-2 mt-6 text-xl leading-relaxed text-gray-800" data-testid="card-sentence" lang={languageConfig.id}>
+                      <p>
+                        {sentenceParts(cleanExampleText(currentCard.example), [currentCard.surface, currentCard.word]).map((part, i) =>
+                          part.match ? <mark key="word" className="bg-marker/45 text-gray-900 rounded-sm px-0.5">{part.text}</mark> : <span key={i === 0 ? "before" : "after"}>{part.text}</span>)}
+                      </p>
+                      <PronunciationButton text={cleanExampleText(currentCard.example)} language={targetLanguage} size="sm" />
+                    </div>
+                  )}
                 </div>
 
                 {showAnswer ? (
                   <div className="space-y-4">
                     <div className="flex items-center justify-center gap-3 mb-4">
-                      <div className="text-3xl font-semibold text-orange-600">
+                      <div className="text-3xl font-semibold text-gray-900">
                         {currentCard.meaning}
                       </div>
                       <PronunciationButton
@@ -669,18 +624,8 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                         size="default"
                       />
                     </div>
-                    {currentCard.example && (
+                    {currentCard.example && currentCard.exampleTranslation && (
                       <div className="bg-gray-50 rounded-lg p-4 mt-4">
-                        <div className="flex items-start gap-2 mb-2">
-                          <p className="text-gray-800 flex-1">
-                            {cleanExampleText(currentCard.example)}
-                          </p>
-                          <PronunciationButton
-                            text={cleanExampleText(currentCard.example)}
-                            language={targetLanguage}
-                            size="sm"
-                          />
-                        </div>
                         {currentCard.exampleTranslation && (
                           <div className="flex items-start gap-2">
                             <p className="text-gray-600 text-sm flex-1">
@@ -697,11 +642,11 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                     )}
                   </div>
                 ) : (
-                  <button
+                  <button type="button"
                     onClick={() => setShowAnswer(true)}
                     className="bg-orange-600 text-white px-8 py-4 rounded-lg font-medium hover:bg-orange-700 transition-colors text-lg"
                   >
-                    Show Answer ({keybinds.showAnswer})
+                    Show answer
                   </button>
                 )}
               </div>
@@ -711,51 +656,40 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
             <div className="flex justify-center gap-3">
               {showAnswer ? (
                 <>
-                  <button
+                  <button type="button"
                     onClick={() => handleRating("again")}
-                    className="flex-1 max-w-xs bg-red-500 text-white px-4 py-4 rounded-lg font-medium hover:bg-red-600 transition-colors"
+                    className="flex-1 max-w-xs bg-white text-gray-900 border border-gray-300 px-4 py-3 rounded font-medium hover:bg-gray-50 transition-colors"
                   >
                     <div className="text-lg font-bold">Again</div>
-                    <div className="text-xs opacity-90">
-                      &lt;10m ({keybinds.again})
+                    <div className="text-sm opacity-80">
+                      {label("again")}, key {keyName(keybinds.again)}
                     </div>
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => handleRating("hard")}
-                    className="flex-1 max-w-xs bg-orange-500 text-white px-4 py-4 rounded-lg font-medium hover:bg-orange-600 transition-colors"
+                    className="flex-1 max-w-xs bg-white text-gray-900 border border-gray-300 px-4 py-3 rounded font-medium hover:bg-gray-50 transition-colors"
                   >
                     <div className="text-lg font-bold">Hard</div>
-                    <div className="text-xs opacity-90">
-                      {currentCard.cardInfo.interval === 0
-                        ? "1d"
-                        : `${Math.round(currentCard.cardInfo.interval * 1.2)}d`}{" "}
-                      ({keybinds.hard})
+                    <div className="text-sm opacity-80">
+                      {label("hard")}, key {keyName(keybinds.hard)}
                     </div>
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => handleRating("good")}
-                    className="flex-1 max-w-xs bg-amber-500 text-white px-4 py-4 rounded-lg font-medium hover:bg-amber-600 transition-colors"
+                    className="flex-1 max-w-xs bg-orange-600 text-white px-4 py-3 rounded font-medium hover:bg-orange-700 transition-colors"
                   >
                     <div className="text-lg font-bold">Good</div>
-                    <div className="text-xs opacity-90">
-                      {currentCard.cardInfo.repetitions === 0
-                        ? "1d"
-                        : currentCard.cardInfo.repetitions === 1
-                          ? "6d"
-                          : `${Math.round(currentCard.cardInfo.interval * currentCard.cardInfo.easeFactor)}d`}{" "}
-                      ({keybinds.good})
+                    <div className="text-sm opacity-80">
+                      {label("good")}, key {keyName(keybinds.good)}
                     </div>
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => handleRating("easy")}
-                    className="flex-1 max-w-xs bg-orange-500 text-white px-4 py-4 rounded-lg font-medium hover:bg-orange-600 transition-colors"
+                    className="flex-1 max-w-xs bg-white text-gray-900 border border-gray-300 px-4 py-3 rounded font-medium hover:bg-gray-50 transition-colors"
                   >
                     <div className="text-lg font-bold">Easy</div>
-                    <div className="text-xs opacity-90">
-                      {currentCard.cardInfo.repetitions === 0
-                        ? "4d"
-                        : `${Math.round(currentCard.cardInfo.interval * currentCard.cardInfo.easeFactor * 1.3)}d`}{" "}
-                      ({keybinds.easy})
+                    <div className="text-sm opacity-80">
+                      {label("easy")}, key {keyName(keybinds.easy)}
                     </div>
                   </button>
                 </>
@@ -763,10 +697,10 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                 <div className="text-center text-gray-500 text-sm">
                   <p>
                     Press{" "}
-                    <kbd className="px-2 py-1 bg-gray-200 rounded">
-                      {keybinds.showAnswer}
+                    <kbd className="px-1.5 py-0.5 border border-b-2 border-gray-300 rounded text-gray-900 text-xs font-semibold">
+                      {keyName(keybinds.showAnswer)}
                     </kbd>{" "}
-                    to reveal answer
+                    to show the answer
                   </p>
                 </div>
               )}
@@ -775,20 +709,17 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
         ) : (
           /* Empty State */
           <div className="text-center py-12">
-            <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <span className="text-2xl">🃏</span>
-            </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
-              No Words to Practice
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              No words to practise
             </h3>
             <p className="text-gray-600 mb-4">
-              Save some words from the learning feed to start practicing!
+              Save words while you read and they appear here.
             </p>
-            <button
+            <button type="button"
               onClick={handleBackToStart}
-              className="text-orange-600 hover:text-orange-700 font-medium"
+              className="text-orange-600 hover:text-orange-700 font-medium underline underline-offset-4"
             >
-              ← Back
+              Back
             </button>
           </div>
         )}

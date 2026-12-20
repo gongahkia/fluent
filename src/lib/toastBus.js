@@ -17,7 +17,7 @@ export function emitToast({ message, icon = "⚠️", duration = 2500 } = {}) {
 }
 
 export function addToastListener(handler) {
-  if (typeof window === "undefined") return () => {}
+  if (typeof window === "undefined") return () => undefined
 
   const wrapped = (event) => {
     handler?.(event?.detail)
@@ -53,7 +53,7 @@ export function emitTranslationEvent(event = {}) {
 }
 
 export function addTranslationEventListener(handler) {
-  if (typeof window === "undefined") return () => {}
+  if (typeof window === "undefined") return () => undefined
 
   const wrapped = (event) => {
     handler?.(event?.detail)

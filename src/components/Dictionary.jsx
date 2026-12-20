@@ -10,16 +10,16 @@ import {
   Shuffle,
   Tag,
   Trash2,
-  Upload,
 } from "lucide-react"
-import React, { useState, useEffect } from "react"
-import { getLanguageByName, getLevelColor, getLevelName } from "@config/languages"
+import { useEffect, useId, useState } from "react"
+import { getLanguageByName } from "@config/languages"
 import { PronunciationButton } from "./ui/PronunciationButton"
-import { DictionaryListSkeleton } from "./ui/skeleton"
+import { exportAnkiDeck } from "@/services/ankiExport.js"
 
 const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, onOpenPractice }) => {
   // Get language configuration
   const targetLanguage = userProfile?.targetLanguage || "Japanese"
+  const fieldId = useId() // unique ids linking labels to form fields
   const languageConfig = getLanguageByName(targetLanguage)
   const langLabels = languageConfig.uiLabels
   const langFields = languageConfig.dictionaryFields
@@ -55,11 +55,9 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
   // Get unique tags from dictionary
   const getAllTags = () => {
     const tags = new Set()
-    userDictionary.forEach(word => {
-      if (word.tags && Array.isArray(word.tags)) {
-        word.tags.forEach(tag => tags.add(tag))
-      }
-    })
+    for (const word of userDictionary) {
+      if (Array.isArray(word.tags)) for (const tag of word.tags) tags.add(tag)
+    }
     return Array.from(tags)
   }
 
@@ -82,14 +80,14 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
 
     // Level filter
     if (filterLevel !== "all") {
-      const level = parseInt(filterLevel)
+      const level = parseInt(filterLevel, 10)
       words = words.filter(word => word.level === level)
     }
 
     // Tag filter
     if (filterTag !== "all") {
       words = words.filter(word =>
-        word.tags && word.tags.includes(filterTag)
+        word.tags?.includes(filterTag)
       )
     }
 
@@ -207,6 +205,20 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
     setShowExportDropdown(false)
   }
 
+  // Export as an Anki deck (.apkg)
+  const [ankiStatus, setAnkiStatus] = useState("")
+  const exportAnki = async () => {
+    setShowExportDropdown(false)
+    setAnkiStatus("Building Anki deck…")
+    try {
+      const count = await exportAnkiDeck(userDictionary, { languageName: languageConfig.name || targetLanguage, fields: langFields })
+      setAnkiStatus(`Anki deck with ${count} card${count === 1 ? "" : "s"} downloaded. In Anki: File → Import.`)
+    } catch (e) {
+      console.error("Anki export failed:", e)
+      setAnkiStatus(`Anki export failed: ${e.message}`)
+    }
+  }
+
   // Export as TXT
   const exportTXT = () => {
     const lines = userDictionary.map(word => {
@@ -251,21 +263,21 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
   return (
     <div className="max-w-6xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-end justify-between gap-4 mb-6">
         <div className="text-left">
-          <h1 className="text-2xl font-bold text-gray-900">
-            Saved Words
+          <h1 className="text-[28px] leading-tight font-bold text-gray-900">
+            Saved words
           </h1>
-          <p className="text-sm text-gray-600">
-            {stats.total} words
+          <p className="mt-1 text-gray-600">
+            {stats.total === 1 ? "1 word" : `${stats.total} words`} in {targetLanguage}
           </p>
         </div>
         <div className="flex items-center gap-2">
             {/* Export Dropdown */}
             <div className="relative export-dropdown">
-              <button
+              <button type="button"
                 onClick={() => setShowExportDropdown(!showExportDropdown)}
-                className="flex items-center gap-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 text-sm bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors"
                 title="Export"
               >
                 <Download className="w-4 h-4" />
@@ -274,37 +286,45 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
               </button>
 
               {showExportDropdown && (
-                <div className="absolute right-0 mt-2 w-32 bg-white border border-gray-300 rounded-lg shadow-lg z-10">
-                  <button
+                <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded shadow-[0_12px_32px_rgba(27,34,51,.14)] z-10 py-1">
+                  <button type="button"
                     onClick={exportCSV}
                     className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors rounded-t-lg"
                   >
                     <FileText className="w-4 h-4" />
                     CSV
                   </button>
-                  <button
+                  <button type="button"
                     onClick={exportDictionary}
                     className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
                   >
                     <FileText className="w-4 h-4" />
                     JSON
                   </button>
-                  <button
+                  <button type="button"
                     onClick={exportTXT}
-                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors rounded-b-lg"
+                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
                   >
                     <FileText className="w-4 h-4" />
                     TXT
                   </button>
+                  <button type="button"
+                    onClick={exportAnki}
+                    className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors rounded-b-lg"
+                  >
+                    <FileText className="w-4 h-4" />
+                    Anki deck (.apkg)
+                  </button>
                 </div>
               )}
+              {ankiStatus && <output className="absolute right-0 mt-2 w-72 text-xs text-gray-600 bg-white border border-gray-200 rounded p-2 shadow z-10">{ankiStatus}</output>}
             </div>
 
             {/* Practice Button */}
             {onOpenPractice && (
-              <button
+              <button type="button"
                 onClick={onOpenPractice}
-                className="flex items-center gap-1 px-3 py-2 text-sm bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors"
+                className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-orange-600 text-white rounded hover:bg-orange-700 transition-colors"
                 title="Practice Quiz"
               >
                 <Shuffle className="w-4 h-4" />
@@ -315,7 +335,7 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
         </div>
 
         {/* Search and Filters */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
+        <div className="border-y border-gray-200 py-3 mb-2">
           <div className="flex flex-col md:flex-row gap-4">
             {/* Search */}
             <div className="flex-1 relative">
@@ -325,30 +345,31 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search words..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-ink-blue focus:border-transparent"
               />
             </div>
 
             {/* Sort */}
             <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-600 whitespace-nowrap">Sort:</span>
+              <span className="text-sm text-gray-600 whitespace-nowrap">Sort</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 className="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white"
               >
-                <option value="date">Recently Added</option>
+                <option value="date">Recently added</option>
                 <option value="alphabetical">A-Z ({targetLanguage})</option>
-                <option value="level">Difficulty Level</option>
+                <option value="level">Difficulty</option>
                 <option value="mastery">Mastery</option>
               </select>
             </div>
 
             {/* Filter Toggle */}
-            <button
+            <button type="button"
               onClick={() => setShowFilters(!showFilters)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
-                showFilters ? 'bg-orange-100 text-orange-700' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              aria-expanded={showFilters}
+              className={`flex items-center gap-2 px-3 py-2 rounded text-sm transition-colors ${
+                showFilters ? 'bg-gray-100 text-gray-900 font-semibold' : 'text-gray-700 hover:bg-gray-50'
               }`}
             >
               <Filter className="w-4 h-4" />
@@ -360,10 +381,10 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
           {showFilters && (
             <div className="mt-4 pt-4 border-t border-gray-200 grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor={`${fieldId}-382`} className="block text-sm font-medium text-gray-700 mb-2">
                   Filter by Level
                 </label>
-                <select
+                <select id={`${fieldId}-382`}
                   value={filterLevel}
                   onChange={(e) => setFilterLevel(e.target.value)}
                   className="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white"
@@ -378,10 +399,10 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor={`${fieldId}-400`} className="block text-sm font-medium text-gray-700 mb-2">
                   Filter by Tag
                 </label>
-                <select
+                <select id={`${fieldId}-400`}
                   value={filterTag}
                   onChange={(e) => setFilterTag(e.target.value)}
                   className="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white"
@@ -404,28 +425,22 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
         ) : null}
 
         {/* Dictionary Words */}
-        <div className="space-y-3">
+        <div className="divide-y divide-gray-200 border-b border-gray-200">
           {sortedWords.length === 0 && userDictionary.length === 0 ? (
             /* Empty state with helpful message */
-            <div className="bg-white rounded-lg border border-gray-200 p-12 text-center animate-fadeIn">
-              <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <BookOpen className="w-8 h-8 text-orange-600" />
-              </div>
+            <div className="py-16 max-w-md">
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Start Building Your Vocabulary
+                No saved words yet
               </h3>
-              <p className="text-gray-600 mb-4">
-                Click on words in the Learning Feed to save them
-              </p>
-              <p className="text-sm text-gray-500">
-                Saved words will appear here for easy review and practice
+              <p className="text-gray-600">
+                Open a page in {targetLanguage}, turn Kató on from the toolbar, click a word and choose <strong className="font-semibold text-gray-900">Save to my words</strong>. It appears here with the sentence you found it in, ready to practise.
               </p>
             </div>
           ) : sortedWords.length === 0 ? (
             /* No results for current filters */
-            <div className="bg-white rounded-lg border border-gray-200 p-8 text-center animate-fadeIn">
+            <div className="py-10">
               <p className="text-gray-600">
-                No words match your current filters. Try adjusting your search or filters.
+                No words match this search or filter. Clear the search box or change the filters to see more.
               </p>
             </div>
           ) : (
@@ -433,17 +448,17 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
             sortedWords.map((word) => (
             <div
               key={word.id}
-              className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
+              className="bg-white"
             >
               {editingWord === word.id ? (
                 /* Edit Mode */
                 <div className="p-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                      <label htmlFor={`${fieldId}-462`} className="block text-xs font-medium text-gray-700 mb-1">
                         {langLabels.wordLabel}
                       </label>
-                      <input
+                      <input id={`${fieldId}-462`}
                         type="text"
                         value={editForm[langFields.word] || ''}
                         onChange={(e) => setEditForm({...editForm, [langFields.word]: e.target.value})}
@@ -451,10 +466,10 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                      <label htmlFor={`${fieldId}-473`} className="block text-xs font-medium text-gray-700 mb-1">
                         {langLabels.readingLabel}
                       </label>
-                      <input
+                      <input id={`${fieldId}-473`}
                         type="text"
                         value={editForm[langFields.reading] || ''}
                         onChange={(e) => setEditForm({...editForm, [langFields.reading]: e.target.value})}
@@ -462,10 +477,10 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                      <label htmlFor={`${fieldId}-484`} className="block text-xs font-medium text-gray-700 mb-1">
                         English
                       </label>
-                      <input
+                      <input id={`${fieldId}-484`}
                         type="text"
                         value={editForm[langFields.meaning] || ''}
                         onChange={(e) => setEditForm({...editForm, [langFields.meaning]: e.target.value})}
@@ -473,10 +488,10 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                      <label htmlFor={`${fieldId}-495`} className="block text-xs font-medium text-gray-700 mb-1">
                         Tags (comma-separated)
                       </label>
-                      <input
+                      <input id={`${fieldId}-495`}
                         type="text"
                         value={editForm.tags}
                         onChange={(e) => setEditForm({...editForm, tags: e.target.value})}
@@ -485,10 +500,10 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                       />
                     </div>
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                      <label htmlFor={`${fieldId}-507`} className="block text-xs font-medium text-gray-700 mb-1">
                         Example Sentence
                       </label>
-                      <textarea
+                      <textarea id={`${fieldId}-507`}
                         value={editForm.example}
                         onChange={(e) => setEditForm({...editForm, example: e.target.value})}
                         rows="2"
@@ -496,10 +511,10 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                       />
                     </div>
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                      <label htmlFor={`${fieldId}-518`} className="block text-xs font-medium text-gray-700 mb-1">
                         Translation
                       </label>
-                      <textarea
+                      <textarea id={`${fieldId}-518`}
                         value={editForm.exampleEn}
                         onChange={(e) => setEditForm({...editForm, exampleEn: e.target.value})}
                         rows="2"
@@ -507,10 +522,10 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                       />
                     </div>
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                      <label htmlFor={`${fieldId}-529`} className="block text-xs font-medium text-gray-700 mb-1">
                         Notes
                       </label>
-                      <textarea
+                      <textarea id={`${fieldId}-529`}
                         value={editForm.notes}
                         onChange={(e) => setEditForm({...editForm, notes: e.target.value})}
                         rows="2"
@@ -520,13 +535,13 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                     </div>
                   </div>
                   <div className="flex justify-end gap-2">
-                    <button
+                    <button type="button"
                       onClick={cancelEdit}
                       className="px-4 py-2 text-sm text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200"
                     >
                       Cancel
                     </button>
-                    <button
+                    <button type="button"
                       onClick={saveEdit}
                       className="px-4 py-2 text-sm text-white bg-orange-600 rounded-lg hover:bg-orange-700"
                     >
@@ -536,12 +551,12 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                 </div>
               ) : (
                 /* View Mode */
-                <div className="p-4">
+                <div className="py-5 px-1">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-2">
                         <div className="flex items-center gap-2">
-                          <div className="text-2xl font-bold text-gray-900">
+                          <div className="tl text-[28px] leading-tight text-gray-900" lang={languageConfig.id}>
                             {word[langFields.word] || word.japanese}
                           </div>
                           <PronunciationButton
@@ -550,22 +565,17 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                             size="sm"
                           />
                         </div>
-                        <div className="text-lg text-gray-600">
+                        <div className="tl text-base text-gray-600" lang={languageConfig.id}>
                           {word[langFields.reading] || word.hiragana}
                         </div>
-                        <span
-                          className={`px-2 py-1 rounded-full text-white text-xs font-medium ${getLevelColor(languageConfig.id, word.level)}`}
-                        >
-                          {getLevelName(languageConfig.id, word.level)}
-                        </span>
                         {word.reviewData && word.reviewData.interval >= 21 && (
-                          <span className="px-2 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-medium">
-                            Mature
+                          <span className="text-xs text-gray-600 border border-gray-300 rounded px-1.5 py-0.5" title="Due again in three weeks or more">
+                            Well learned
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-2 mb-2">
-                        <div className="text-lg text-gray-800 font-medium">
+                        <div className="text-[17px] text-gray-900">
                           {word[langFields.meaning] || word.english}
                         </div>
                         <PronunciationButton
@@ -574,11 +584,14 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                           size="sm"
                         />
                       </div>
+                      {word.example && expandedWord !== word.id && (
+                        <p className="tl mt-1 mb-2 border-l-2 border-marker pl-3 text-gray-700" lang={languageConfig.id}>{cleanExampleText(word.example)}</p>
+                      )}
                       {word.tags && word.tags.length > 0 && (
                         <div className="flex gap-1 flex-wrap mb-2">
-                          {word.tags.map((tag, idx) => (
+                          {word.tags.map((tag) => (
                             <span
-                              key={idx}
+                              key={tag}
                               className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded text-xs"
                             >
                               <Tag className="w-3 h-3" />
@@ -589,14 +602,14 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <button
+                      <button type="button"
                         onClick={() => startEditing(word)}
                         className="p-2 text-gray-400 hover:text-orange-600 transition-colors"
                         title="Edit"
                       >
                         <Edit2 className="w-4 h-4" />
                       </button>
-                      <button
+                      <button type="button"
                         onClick={() => toggleExpanded(word.id)}
                         className="p-2 text-gray-400 hover:text-gray-600 transition-colors"
                       >
@@ -606,7 +619,7 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                           <ChevronDown className="w-5 h-5" />
                         )}
                       </button>
-                      <button
+                      <button type="button"
                         onClick={() => removeWord(word.id)}
                         className="p-2 text-red-400 hover:text-red-600 transition-colors"
                         title="Delete"

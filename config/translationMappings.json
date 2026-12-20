@@ -25,6 +25,67 @@
         "hasScript": true,
         "scriptName": "hiragana/kanji",
         "scriptLabel": "Reading"
+      },
+      "tier": "full"
+    },
+    "es": {
+      "code": "es",
+      "name": "Spanish",
+      "nativeName": "Español",
+      "flag": "🇪🇸",
+      "tier": "basic",
+      "characterRanges": {
+        "regex": "[A-Za-zÀ-ÖØ-öø-ÿĀ-ž]",
+        "description": "Latin letters"
+      }
+    },
+    "fr": {
+      "code": "fr",
+      "name": "French",
+      "nativeName": "Français",
+      "flag": "🇫🇷",
+      "tier": "basic",
+      "characterRanges": {
+        "regex": "[A-Za-zÀ-ÖØ-öø-ÿĀ-ž]",
+        "description": "Latin letters"
+      }
+    },
+    "de": {
+      "code": "de",
+      "name": "German",
+      "nativeName": "Deutsch",
+      "flag": "🇩🇪",
+      "tier": "basic",
+      "characterRanges": {
+        "regex": "[A-Za-zÀ-ÖØ-öø-ÿĀ-ž]",
+        "description": "Latin letters"
+      }
+    },
+    "zh": {
+      "code": "zh",
+      "name": "Chinese",
+      "nativeName": "中文",
+      "flag": "🇨🇳",
+      "tier": "basic",
+      "characterRanges": {
+        "regex": "[\\u3400-\\u4DBF\\u4E00-\\u9FFF]",
+        "description": "Han characters"
+      },
+      "writingSystem": {
+        "hasScript": true,
+        "scriptName": "pinyin",
+        "scriptLabel": "Pinyin"
+      }
+    },
+    "ko": {
+      "code": "ko",
+      "name": "Korean",
+      "nativeName": "한국어",
+      "flag": "🇰🇷",
+      "tier": "basic",
+      "characterRanges": {
+        "regex": "[\\u1100-\\u11FF\\u3130-\\u318F\\uAC00-\\uD7AF]",
+        "description": "Hangul"
       }
     }
   },
@@ -34,7 +95,11 @@
       "to": "ja",
       "enabled": true,
       "bidirectional": true,
-      "apiProviders": ["mymemory", "libretranslate", "lingva"],
+      "apiProviders": [
+        "mymemory",
+        "libretranslate",
+        "lingva"
+      ],
       "priority": 1
     },
     "ja-en": {
@@ -42,7 +107,131 @@
       "to": "en",
       "enabled": true,
       "bidirectional": true,
-      "apiProviders": ["mymemory", "libretranslate", "lingva"],
+      "apiProviders": [
+        "mymemory",
+        "libretranslate",
+        "lingva"
+      ],
+      "priority": 1
+    },
+    "en-es": {
+      "from": "en",
+      "to": "es",
+      "enabled": true,
+      "bidirectional": true,
+      "apiProviders": [
+        "mymemory",
+        "libretranslate",
+        "lingva"
+      ],
+      "priority": 1
+    },
+    "es-en": {
+      "from": "es",
+      "to": "en",
+      "enabled": true,
+      "bidirectional": true,
+      "apiProviders": [
+        "mymemory",
+        "libretranslate",
+        "lingva"
+      ],
+      "priority": 1
+    },
+    "en-fr": {
+      "from": "en",
+      "to": "fr",
+      "enabled": true,
+      "bidirectional": true,
+      "apiProviders": [
+        "mymemory",
+        "libretranslate",
+        "lingva"
+      ],
+      "priority": 1
+    },
+    "fr-en": {
+      "from": "fr",
+      "to": "en",
+      "enabled": true,
+      "bidirectional": true,
+      "apiProviders": [
+        "mymemory",
+        "libretranslate",
+        "lingva"
+      ],
+      "priority": 1
+    },
+    "en-de": {
+      "from": "en",
+      "to": "de",
+      "enabled": true,
+      "bidirectional": true,
+      "apiProviders": [
+        "mymemory",
+        "libretranslate",
+        "lingva"
+      ],
+      "priority": 1
+    },
+    "de-en": {
+      "from": "de",
+      "to": "en",
+      "enabled": true,
+      "bidirectional": true,
+      "apiProviders": [
+        "mymemory",
+        "libretranslate",
+        "lingva"
+      ],
+      "priority": 1
+    },
+    "en-zh": {
+      "from": "en",
+      "to": "zh",
+      "enabled": true,
+      "bidirectional": true,
+      "apiProviders": [
+        "mymemory",
+        "libretranslate",
+        "lingva"
+      ],
+      "priority": 1
+    },
+    "zh-en": {
+      "from": "zh",
+      "to": "en",
+      "enabled": true,
+      "bidirectional": true,
+      "apiProviders": [
+        "mymemory",
+        "libretranslate",
+        "lingva"
+      ],
+      "priority": 1
+    },
+    "en-ko": {
+      "from": "en",
+      "to": "ko",
+      "enabled": true,
+      "bidirectional": true,
+      "apiProviders": [
+        "mymemory",
+        "libretranslate",
+        "lingva"
+      ],
+      "priority": 1
+    },
+    "ko-en": {
+      "from": "ko",
+      "to": "en",
+      "enabled": true,
+      "bidirectional": true,
+      "apiProviders": [
+        "mymemory",
+        "libretranslate",
+        "lingva"
+      ],
       "priority": 1
     }
   },
@@ -112,6 +301,41 @@
       "meaning": "english",
       "exampleSentence": "example",
       "exampleTranslation": "exampleEn"
+    },
+    "es": {
+      "word": "word",
+      "reading": "reading",
+      "meaning": "english",
+      "exampleSentence": "example",
+      "exampleTranslation": "exampleEn"
+    },
+    "fr": {
+      "word": "word",
+      "reading": "reading",
+      "meaning": "english",
+      "exampleSentence": "example",
+      "exampleTranslation": "exampleEn"
+    },
+    "de": {
+      "word": "word",
+      "reading": "reading",
+      "meaning": "english",
+      "exampleSentence": "example",
+      "exampleTranslation": "exampleEn"
+    },
+    "zh": {
+      "word": "word",
+      "reading": "reading",
+      "meaning": "english",
+      "exampleSentence": "example",
+      "exampleTranslation": "exampleEn"
+    },
+    "ko": {
+      "word": "word",
+      "reading": "reading",
+      "meaning": "english",
+      "exampleSentence": "example",
+      "exampleTranslation": "exampleEn"
     }
   },
   "uiLabels": {
@@ -121,6 +345,51 @@
       "wordLabel": "Japanese",
       "readingLabel": "Reading (Hiragana)",
       "learningMessage": "Learning Japanese"
+    },
+    "es": {
+      "dictionary": "My Spanish Dictionary",
+      "flashcards": "Spanish Flashcards",
+      "wordLabel": "Spanish",
+      "readingLabel": "Pronunciation",
+      "learningMessage": "Learning Spanish"
+    },
+    "fr": {
+      "dictionary": "My French Dictionary",
+      "flashcards": "French Flashcards",
+      "wordLabel": "French",
+      "readingLabel": "Pronunciation",
+      "learningMessage": "Learning French"
+    },
+    "de": {
+      "dictionary": "My German Dictionary",
+      "flashcards": "German Flashcards",
+      "wordLabel": "German",
+      "readingLabel": "Pronunciation",
+      "learningMessage": "Learning German"
+    },
+    "zh": {
+      "dictionary": "My Chinese Dictionary",
+      "flashcards": "Chinese Flashcards",
+      "wordLabel": "Chinese",
+      "readingLabel": "Pinyin",
+      "learningMessage": "Learning Chinese"
+    },
+    "ko": {
+      "dictionary": "My Korean Dictionary",
+      "flashcards": "Korean Flashcards",
+      "wordLabel": "Korean",
+      "readingLabel": "Pronunciation",
+      "learningMessage": "Learning Korean"
+    }
+  },
+  "tiers": {
+    "full": {
+      "label": "Full",
+      "description": "Words grouped into dictionary forms, with readings"
+    },
+    "basic": {
+      "label": "Basic",
+      "description": "Words split by the browser; inflected forms are tracked separately unless a dictionary pack lists them"
     }
   }
 }

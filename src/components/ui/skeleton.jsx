@@ -75,8 +75,8 @@ function DictionaryItemSkeleton() {
 function FeedSkeleton({ count = 3 }) {
   return (
     <div className="space-y-6">
-      {Array.from({ length: count }).map((_, i) => (
-        <PostSkeleton key={i} />
+      {Array.from({ length: count }, (_, i) => `post-${i}`).map((id) => (
+        <PostSkeleton key={id} />
       ))}
     </div>
   )
@@ -88,8 +88,8 @@ function FeedSkeleton({ count = 3 }) {
 function DictionaryListSkeleton({ count = 5 }) {
   return (
     <div className="space-y-3">
-      {Array.from({ length: count }).map((_, i) => (
-        <DictionaryItemSkeleton key={i} />
+      {Array.from({ length: count }, (_, i) => `word-${i}`).map((id) => (
+        <DictionaryItemSkeleton key={id} />
       ))}
     </div>
   )

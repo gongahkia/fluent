@@ -1,4 +1,4 @@
-// Language Configuration System for Fluent
+// Language Configuration System for Kató
 // Centralized configuration for all supported languages
 // Now uses translationMappings.json for true universal configuration
 
@@ -19,6 +19,7 @@ Object.entries(translationMappings.languages).forEach(([code, langData]) => {
     nativeName: langData.nativeName,
     flag: langData.flag,
     enabled: true,
+    tier: langData.tier || 'basic', // full: dedicated tokenizer; basic: Intl.Segmenter only
     writingSystem: langData.writingSystem || {
       hasScript: false,
       scriptName: '',
@@ -33,7 +34,7 @@ Object.entries(translationMappings.languages).forEach(([code, langData]) => {
     // Get translation pairs for this language
     translationPairs: Object.entries(translationMappings.translationPairs)
       .filter(([_, pair]) => pair.from === code && pair.enabled)
-      .reduce((acc, [key, pair]) => {
+      .reduce((acc, [, pair]) => {
         acc[pair.to] = {
           from: pair.from,
           to: pair.to
@@ -110,7 +111,11 @@ export const getSupportedTranslationPairs = () => {
 export const isTranslationPairSupported = (fromLang, toLang) => {
   const pairKey = `${fromLang}-${toLang}`
   const pair = translationMappings.translationPairs[pairKey]
-  return pair && pair.enabled
+  return pair?.enabled
 }
 
 export default LANGUAGES
+
+// tier label shown in language pickers
+export const TIERS = translationMappings.tiers || {}
+export const tierLabel = (lang) => TIERS[lang?.tier]?.label || ''

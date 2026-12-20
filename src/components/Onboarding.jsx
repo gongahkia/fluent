@@ -1,557 +1,81 @@
-import subredditsConfig from "@config/subreddits.json";
-import { BookOpen, Check, ChevronDown, ChevronRight, ChevronUp, Lightbulb } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { FluentLogo } from "@/components/ui/FluentLogo";
-import { DEFAULT_TARGET_LANGUAGE } from "../../config/languages";
-import {
-  NATIVE_LANGUAGE_OPTIONS,
-  TARGET_LANGUAGE_OPTIONS,
-} from "./Profile/LearningTab";
+import { KatoLogo } from "@/components/ui/KatoLogo";
+import { DEFAULT_TARGET_LANGUAGE, LANGUAGES } from "../../config/languages";
+import { TARGET_LANGUAGE_OPTIONS } from "./Profile/LearningTab";
 
-const interestCategoriesData = subredditsConfig?.interestCategories || {};
+const LEVELS = [ // names match learningLevels in config/translationMappings.json
+  { level: 1, name: "Beginner", about: "A few hundred words. Short, simple sentences." },
+  { level: 2, name: "Intermediate", about: "Everyday topics, looking up a word in most sentences." },
+  { level: 3, name: "Advanced", about: "Most of a news article, with a few lookups per paragraph." },
+  { level: 4, name: "Expert", about: "Novels and opinion pieces, with the odd lookup." },
+  { level: 5, name: "Native", about: "Nearly everything. You want the rare words." },
+];
+const JAPANESE_SAMPLES = { // how a page reads at each level with English support on
+  1: "I went to the スーパー today. I bought りんご and パン.",
+  2: "This morning, I visited a カフェ near my house and talked with my 友達.",
+  3: "On Sunday, I went to the 公園 with my 家族. We saw many さくらの花.",
+  4: "Last week, I attended a にほんごの勉強会 at the 図書館.",
+  5: "さいきん、わたしは現代日本文学に興味があります。",
+};
+const nativeNameOf = (name) => Object.values(LANGUAGES).find((l) => l.name === name)?.nativeName || name;
 
-const TOTAL_STEPS = 3;
-
+// first run: pick a language, then a level; both can be changed later in Settings
 const Onboarding = ({ onComplete }) => {
-  const [currentStep, setCurrentStep] = useState(1);
-  const [nativeLanguage, setNativeLanguage] = useState("");
+  const [step, setStep] = useState(1);
   const [targetLanguage, setTargetLanguage] = useState(DEFAULT_TARGET_LANGUAGE);
-  const [translationLevel, setTranslationLevel] = useState(1);
-  const [currentCarouselIndex, setCurrentCarouselIndex] = useState(0);
-  const [selectedInterests, setSelectedInterests] = useState([]);
-  const [expandedCategories, setExpandedCategories] = useState([]);
+  const [level, setLevel] = useState(2);
 
-  const japanesePostLevels = [
-    {
-      level: 1,
-      name: "Beginner",
-      author: "Yuki Tanaka",
-      location: "Tokyo, Japan",
-      time: "2 hours ago",
-      content:
-        "I went to the スーパー today. I bought りんご and パン. The store clerk was very friendly.",
-      image:
-        "https://images.unsplash.com/photo-1578916171728-46686eac8d58?w=400&h=200&fit=crop", // Japanese grocery store with fruits
-    },
-    {
-      level: 2,
-      name: "Intermediate",
-      author: "Yuki Tanaka",
-      location: "Tokyo, Japan",
-      time: "2 hours ago",
-      content:
-        "This morning, I visited a カフェ near my house. I ordered コーヒー and ケーキ. The atmosphere was nice, and I talked with my 友達.",
-      image:
-        "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=400&h=200&fit=crop", // Cozy cafe interior
-    },
-    {
-      level: 3,
-      name: "Advanced",
-      author: "Yuki Tanaka",
-      location: "Tokyo, Japan",
-      time: "2 hours ago",
-      content:
-        "On Sunday, I went to the 公園 with my 家族. We saw many さくらの花 and took pictures. My おかあさん made お弁当, and we ate together under the 木. It was a たのしい day.",
-      image:
-        "https://images.unsplash.com/photo-1522383225653-ed111181a951?w=400&h=200&fit=crop", // Cherry blossom park picnic
-    },
-    {
-      level: 4,
-      name: "Expert",
-      author: "Yuki Tanaka",
-      location: "Tokyo, Japan",
-      time: "2 hours ago",
-      content:
-        "Last week, I attended a にほんごの勉強会 at the 図書館. The せんせい explained ぶんぽう and はつおん in detail. After the lesson, I discussed にほんぶんか and れきし with other さんかしゃ. It was very おもしろかった.",
-      image:
-        "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400&h=200&fit=crop", // Library study group
-    },
-    {
-      level: 5,
-      name: "Native",
-      author: "Yuki Tanaka",
-      location: "Tokyo, Japan",
-      time: "2 hours ago",
-      content:
-        "さいきん、わたしは現代日本文学に興味があります。村上春樹の小説を読んでいますが、彼の独特な表現や深い意味を理解するのは難しいです。 Last week, I joined a 読書会 and we discussed the book's テーマ and 象徴.",
-      image:
-        "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&h=200&fit=crop", // Books and reading
-    },
-  ];
-
-  const getCurrentPostLevels = () => {
-    return japanesePostLevels;
-  };
-
-  const goToPrevious = () => {
-    const postLevels = getCurrentPostLevels();
-    setCurrentCarouselIndex((prev) =>
-      prev === 0 ? postLevels.length - 1 : prev - 1
-    );
-  };
-
-  const goToNext = () => {
-    const postLevels = getCurrentPostLevels();
-    setCurrentCarouselIndex((prev) =>
-      prev === postLevels.length - 1 ? 0 : prev + 1
-    );
-  };
-
-  const selectLevel = (level) => {
-    setTranslationLevel(level);
-    handleNext();
-  };
-
-  const levelNames = [
-    "Beginner",
-    "Intermediate",
-    "Advanced",
-    "Expert",
-    "Native",
-  ];
-  const getLevelName = (level) => {
-    return levelNames[level - 1] || "Beginner";
-  };
-
-  const handleNext = () => {
-    if (currentStep < TOTAL_STEPS) {
-      setCurrentStep(currentStep + 1);
-    } else {
-      onComplete({
-        nativeLanguages: nativeLanguage ? [nativeLanguage] : [],
-        targetLanguage: targetLanguage || DEFAULT_TARGET_LANGUAGE,
-        level: translationLevel,
-        levelName: getLevelName(translationLevel),
-        interests: selectedInterests,
-      });
-    }
-  };
-
-  const getLanguageKey = (languageName) => {
-    return (languageName || "").toLowerCase();
-  };
+  const finish = () => onComplete({ nativeLanguages: ["English"], targetLanguage, level, levelName: LEVELS[level - 1].name });
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="max-w-2xl w-full bg-white rounded-2xl shadow-xl p-8">
-        {/* Progress Bar */}
-        <div className="mb-8">
-          {/* Enhanced Progress Indicator */}
-          <div className="space-y-4">
-            {/* Step Dots */}
-            <div className="flex items-center justify-center space-x-3">
-              {[1, 2, 3].map((step) => (
-                <div key={step} className="flex items-center">
-                  <div
-                    className={`
-                      w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm
-                      transition-all duration-400
-                      ${step < currentStep
-                        ? 'bg-orange-600 text-white scale-100'
-                        : step === currentStep
-                        ? 'bg-orange-600 text-white scale-110 shadow-lg'
-                        : 'bg-gray-200 text-gray-500 scale-100'
-                      }
-                    `}
-                  >
-                    {step < currentStep ? (
-                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                        <title>Completed</title>
-                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                      </svg>
-                    ) : (
-                      step
-                    )}
-                  </div>
-                  {step < TOTAL_STEPS && (
-                    <div
-                      className={`
-                        w-12 h-1 mx-2 rounded-full transition-all duration-400
-                        ${step < currentStep ? 'bg-orange-600' : 'bg-gray-200'}
-                      `}
-                    />
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {/* Step Labels */}
-            <div className="flex items-center justify-between text-xs text-gray-500 px-1">
-              <span className={currentStep === 1 ? 'text-orange-600 font-semibold' : ''}>Language</span>
-              <span className={currentStep === 2 ? 'text-orange-600 font-semibold' : ''}>Level</span>
-              <span className={currentStep === 3 ? 'text-orange-600 font-semibold' : ''}>Interests</span>
-            </div>
-
-            {/* Progress Bar */}
-            <div className="w-full bg-gray-200 rounded-full h-1.5 overflow-hidden">
-              <div
-                className="bg-gradient-to-r from-orange-500 to-amber-500 h-full rounded-full transition-all duration-400 ease-out"
-                style={{ width: `${(currentStep / TOTAL_STEPS) * 100}%` }}
-              ></div>
-            </div>
-          </div>
+    <div className="min-h-screen bg-white">
+      <div className="mx-auto max-w-xl px-6 py-10 sm:py-16">
+        <div className="flex items-center justify-between">
+          <KatoLogo variant="full" className="h-8 w-auto text-gray-900" />
+          <span className="text-sm text-gray-600">Step {step} of 2</span>
         </div>
 
-        {/* Step 1: Language Selection (Settings-synced) */}
-        {currentStep === 1 && (
-          <div className="text-center">
-            <div className="w-24 h-auto mx-auto mb-6">
-              <FluentLogo variant="full" className="w-full h-auto" alt="Fluent Logo" />
-            </div>
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Welcome to Fluent!
-            </h2>
-            <p className="text-gray-600 mb-8">
-              Discover authentic content from around the world.
-            </p>
-
-            <div className="text-left mb-8">
-              <p className="block text-lg font-medium text-gray-900 mb-4">
-                Which language are you familiar with?
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                {NATIVE_LANGUAGE_OPTIONS.map((opt) => {
-                  const isSelected = nativeLanguage === opt.value;
-                  const isDisabled = opt.disabled;
-
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      disabled={isDisabled}
-                      onClick={() => setNativeLanguage(opt.value)}
-                      className={`p-3 rounded-lg border-2 transition-all flex items-center justify-between ${
-                        isDisabled
-                          ? "border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed"
-                          : isSelected
-                          ? "border-orange-600 bg-orange-50 text-orange-700"
-                          : "border-gray-200 hover:border-gray-300"
-                      }`}
-                    >
-                      <span>{opt.value}</span>
-                      {isSelected && !isDisabled && (
-                        <span className="w-6 h-6 bg-orange-600 rounded-full flex items-center justify-center">
-                          <Check className="w-4 h-4 text-white" />
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="text-left mb-8">
-              <p className="block text-lg font-medium text-gray-900 mb-4">
-                Which language do you want to learn?
-              </p>
-              <div className="grid grid-cols-2 gap-3">
-                {TARGET_LANGUAGE_OPTIONS.map((opt) => {
-                  const isSelected = targetLanguage === opt.value;
-                  const isDisabled = opt.disabled;
-
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      disabled={isDisabled}
-                      onClick={() => setTargetLanguage(opt.value)}
-                      className={`p-3 rounded-lg border-2 transition-all flex items-center justify-between ${
-                        isDisabled
-                          ? "border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed"
-                          : isSelected
-                          ? "border-orange-600 bg-orange-50 text-orange-700"
-                          : "border-gray-200 hover:border-gray-300"
-                      }`}
-                    >
-                      <span>{opt.value}</span>
-                      {isSelected && !isDisabled && (
-                        <span className="w-6 h-6 bg-orange-600 rounded-full flex items-center justify-center">
-                          <Check className="w-4 h-4 text-white" />
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="text-left mb-8">
-              <p className="text-gray-800 text-lg font-semibold leading-snug">
-                I am familiar with{" "}
-                <span
-                  className={
-                    nativeLanguage
-                      ? "text-orange-600 font-extrabold"
-                      : "text-gray-400 font-extrabold"
-                  }
-                >
-                  {nativeLanguage || "_____"}
-                </span>
-                {" "}and want to learn{" "}
-                <span
-                  className={
-                    targetLanguage
-                      ? "text-orange-600 font-extrabold"
-                      : "text-gray-400 font-extrabold"
-                  }
-                >
-                  {targetLanguage || "_____"}
-                </span>
-                .
-              </p>
-            </div>
-
-            <Button
-              onClick={handleNext}
-              disabled={!nativeLanguage || !targetLanguage}
-              className="w-full bg-orange-600 hover:bg-orange-700"
-            >
-              Continue <ChevronRight className="w-4 h-4 ml-2" />
-            </Button>
-          </div>
-        )}
-
-        {/* Step 2: Interactive Translation Demo*/}
-        {currentStep === 2 && (
-          <div className="text-center">
-            <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Lightbulb className="w-8 h-8 text-orange-600" />
-            </div>
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Find Your Level
-            </h2>
-            <p className="text-gray-600 mb-8">
-              Swipe through these posts and select the version you understand
-              best!
-            </p>
-
-            <div className="relative mb-6">
-              <button
-                type="button"
-                onClick={goToPrevious}
-                className="absolute left-0 top-1/2 transform -translate-y-1/2 z-10 bg-white rounded-full p-2 shadow-lg border hover:bg-gray-50"
-              >
-                <ChevronRight className="w-5 h-5 rotate-180" />
-              </button>
-              <button
-                type="button"
-                onClick={goToNext}
-                className="absolute right-0 top-1/2 transform -translate-y-1/2 z-10 bg-white rounded-full p-2 shadow-lg border hover:bg-gray-50"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-
-              <div className="overflow-hidden rounded-lg mx-8">
-                <div
-                  className="flex transition-transform duration-300 ease-in-out"
-                  style={{
-                    transform: `translateX(-${currentCarouselIndex * 100}%)`,
-                  }}
-                >
-                  {/* FIXED: Use getCurrentPostLevels() instead of japanesePostLevels */}
-                  {getCurrentPostLevels().map((post) => (
-                    <div
-                      key={post.level}
-                      className="w-full flex-shrink-0 bg-yellow-50 rounded-lg p-6 border border-yellow-200"
-                    >
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="bg-orange-600 text-white px-3 py-1 rounded-full text-sm font-medium">
-                          Level {post.level}: {post.name}
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          {/* FIXED: Use getCurrentPostLevels() */}
-                          {post.level} of {getCurrentPostLevels().length}
-                        </div>
-                      </div>
-
-                      <div className="text-left">
-                        <div className="flex items-center space-x-3 mb-4">
-                          <div className="w-10 h-10 bg-orange-100 rounded-full flex items-center justify-center">
-                            <span className="text-sm font-medium text-orange-700">
-                              {/* FIXED: Dynamic initials */}
-                              {"YT"}
-                            </span>
-                          </div>
-                          <div>
-                            <div className="font-medium text-gray-900">
-                              {post.author}
-                            </div>
-                            <div className="text-sm text-gray-500">
-                              {post.location} • {post.time}
-                            </div>
-                          </div>
-                        </div>
-
-                        <p className="text-gray-800 mb-4 leading-relaxed min-h-[80px] whitespace-pre-line">
-                          {post.content}
-                        </p>
-
-                        <img
-                          src={post.image}
-                          alt="Post"
-                          className="w-full h-48 object-cover rounded-lg mb-4"
-                        />
-
-                        <Button
-                          onClick={() => selectLevel(post.level)}
-                          className="w-full bg-orange-600 hover:bg-orange-700"
-                        >
-                          Select This Level ({post.name})
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-center space-x-2 mb-6">
-              {/* FIXED: Use getCurrentPostLevels() for dots */}
-              {getCurrentPostLevels().map((post, index) => (
-                <button
-                  key={post.level}
-                  type="button"
-                  onClick={() => setCurrentCarouselIndex(index)}
-                  className={`w-3 h-3 rounded-full transition-all ${
-                    currentCarouselIndex === index
-                      ? "bg-orange-600"
-                      : "bg-gray-300 hover:bg-gray-400"
-                  }`}
-                />
+        {step === 1 && (
+          <fieldset className="mt-12">
+            <legend className="text-[28px] leading-tight font-bold text-gray-900">Which language are you learning?</legend>
+            <p className="mt-2 text-gray-600">Kató marks the words you know and don't know on pages in this language, and gives meanings in English.</p>
+            <div className="mt-8 border-t border-gray-200">
+              {TARGET_LANGUAGE_OPTIONS.map((opt) => (
+                <label key={opt.value} className={`flex cursor-pointer items-baseline gap-4 border-b border-gray-200 px-2 py-4 ${targetLanguage === opt.value ? "bg-gray-50 shadow-[inset_3px_0_0_var(--color-gray-900)]" : "hover:bg-gray-50"}`}>
+                  <input type="radio" name="target" value={opt.value} checked={targetLanguage === opt.value} onChange={() => setTargetLanguage(opt.value)} className="sr-only" />
+                  <span className="tl w-28 shrink-0 text-2xl text-gray-900" lang={Object.values(LANGUAGES).find((l) => l.name === opt.value)?.id}>{nativeNameOf(opt.value)}</span>
+                  <span className="flex-1 font-semibold text-gray-900">{opt.value}</span>
+                  <span className="text-sm text-gray-600" title={opt.tierDescription}>{opt.tier} support</span>
+                </label>
               ))}
             </div>
-          </div>
+            <button type="button" onClick={() => setStep(2)} className="mt-8 w-full rounded bg-orange-600 px-4 py-3 font-semibold text-white hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-blue">
+              Continue
+            </button>
+          </fieldset>
         )}
 
-        {/* Step 3: Interest Selection */}
-        {currentStep === 3 && (
-          <div className="text-center">
-            <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <BookOpen className="w-8 h-8 text-orange-600" />
+        {step === 2 && (
+          <fieldset className="mt-12">
+            <legend className="text-[28px] leading-tight font-bold text-gray-900">How much {targetLanguage} can you read?</legend>
+            <p className="mt-2 text-gray-600">This sets how much help you get at first. Your saved and known words adjust it as you go.</p>
+            <div className="mt-8 border-t border-gray-200">
+              {LEVELS.map((l) => (
+                <label key={l.level} className={`block cursor-pointer border-b border-gray-200 px-2 py-4 ${level === l.level ? "bg-gray-50 shadow-[inset_3px_0_0_var(--color-gray-900)]" : "hover:bg-gray-50"}`}>
+                  <input type="radio" name="level" value={l.level} checked={level === l.level} onChange={() => setLevel(l.level)} className="sr-only" />
+                  <span className="font-semibold text-gray-900">{l.name}</span>
+                  <span className="block text-gray-600">{l.about}</span>
+                  {targetLanguage === "Japanese" && <span className="tl mt-2 block border-l-2 border-marker pl-3 text-gray-800" lang="ja">{JAPANESE_SAMPLES[l.level]}</span>}
+                </label>
+              ))}
             </div>
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Choose your interests
-            </h2>
-            <p className="text-gray-600 mb-8">
-              Select topics to personalize your experience
-            </p>
-
-            <div className="text-left mb-8 max-h-96 overflow-y-auto">
-              <div className="flex flex-wrap gap-2">
-                {/* Get interest categories based on target language */}
-                {(() => {
-                  const languageKey = getLanguageKey(targetLanguage || DEFAULT_TARGET_LANGUAGE) || "japanese";
-                  const categories = interestCategoriesData[languageKey] || [];
-
-                  // Flatten categories and their children into a single array for rendering
-                  const renderItems = [];
-                  categories.forEach((category) => {
-                    const isExpanded = expandedCategories.includes(category.name);
-                    const isSelected = selectedInterests.includes(category.name);
-                    const hasSubreddits = category.subreddits && category.subreddits.length > 1;
-
-                    // Add parent category
-                    renderItems.push({
-                      type: 'parent',
-                      category,
-                      isExpanded,
-                      isSelected,
-                      hasSubreddits
-                    });
-
-                    // Add children immediately after parent if expanded
-                    if (isExpanded && hasSubreddits) {
-                      category.subreddits.forEach((subreddit) => {
-                        renderItems.push({
-                          type: 'child',
-                          parentName: category.name,
-                          subreddit,
-                          subredditKey: `${category.name}/${subreddit}`
-                        });
-                      });
-                    }
-                  });
-
-                  return renderItems.map((item, _index) => {
-                    if (item.type === 'parent') {
-                      const { category, isExpanded, isSelected, hasSubreddits } = item;
-
-                      return (
-                        <button
-                          key={category.name}
-                          type="button"
-                          onClick={() => {
-                            // Toggle selection
-                            setSelectedInterests(prev =>
-                              prev.includes(category.name)
-                                ? prev.filter(i => i !== category.name)
-                                : [...prev, category.name]
-                            );
-                            // Toggle expansion if has multiple subreddits
-                            if (hasSubreddits) {
-                              setExpandedCategories(prev =>
-                                prev.includes(category.name)
-                                  ? prev.filter(c => c !== category.name)
-                                  : [...prev, category.name]
-                              );
-                            }
-                          }}
-                          className={`px-4 py-2 rounded-full text-sm font-medium transition-all inline-flex items-center gap-1.5 ${
-                            isSelected
-                              ? "bg-gray-900 text-white"
-                              : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                          }`}
-                        >
-                          <span>{category.name}</span>
-                          {hasSubreddits && (
-                            isExpanded ? (
-                              <ChevronUp className="w-3.5 h-3.5" />
-                            ) : (
-                              <ChevronDown className="w-3.5 h-3.5" />
-                            )
-                          )}
-                        </button>
-                      );
-                    } else {
-                      // Child subreddit
-                      const { subreddit, subredditKey } = item;
-                      const isSubSelected = selectedInterests.includes(subredditKey);
-
-                      return (
-                        <button
-                          key={subredditKey}
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedInterests(prev =>
-                              prev.includes(subredditKey)
-                                ? prev.filter(i => i !== subredditKey)
-                                : [...prev, subredditKey]
-                            );
-                          }}
-                          className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                            isSubSelected
-                              ? "bg-gray-900 text-white"
-                              : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                          }`}
-                        >
-                          r/{subreddit}
-                        </button>
-                      );
-                    }
-                  });
-                })()}
-              </div>
+            <div className="mt-8 flex items-center gap-4">
+              <button type="button" onClick={() => setStep(1)} className="px-2 py-3 text-gray-600 underline decoration-gray-300 underline-offset-4 hover:text-gray-900">Back</button>
+              <button type="button" onClick={finish} className="flex-1 rounded bg-orange-600 px-4 py-3 font-semibold text-white hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-blue">
+                Start reading
+              </button>
             </div>
-
-            <Button
-              onClick={handleNext}
-              className="w-full bg-orange-600 hover:bg-orange-700"
-            >
-              Continue <ChevronRight className="w-4 h-4 ml-2" />
-            </Button>
-          </div>
+          </fieldset>
         )}
       </div>
     </div>

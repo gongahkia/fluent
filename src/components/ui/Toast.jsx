@@ -1,4 +1,4 @@
-import React, { useEffect } from "react"
+import { useEffect } from "react"
 import { X } from "lucide-react"
 
 /**
@@ -18,14 +18,14 @@ const Toast = ({ message, icon, onClose, duration = 2000, actions = [] }) => {
 
   return (
     <div className="fixed bottom-20 left-1/2 transform -translate-x-1/2 z-50 animate-slideInFromBottom">
-      <div className="bg-gray-900 text-white px-4 py-3 rounded-lg shadow-lg flex items-center space-x-3 min-w-[200px]">
+      <div className="bg-gray-900 text-[var(--background)] px-4 py-3 rounded shadow-[0_12px_32px_rgba(27,34,51,.2)] flex items-center space-x-3 min-w-[200px]">
         {icon && <span className="text-lg">{icon}</span>}
         <div className="flex-1 min-w-0">
           <div className="text-sm font-medium">{message}</div>
           {Array.isArray(actions) && actions.length > 0 && (
             <div className="mt-2 flex items-center justify-end space-x-2">
               {actions.map((action) => (
-                <button
+                <button type="button"
                   key={action.label}
                   onClick={action.onClick}
                   className={
@@ -40,7 +40,7 @@ const Toast = ({ message, icon, onClose, duration = 2000, actions = [] }) => {
             </div>
           )}
         </div>
-        <button
+        <button type="button"
           onClick={onClose}
           className="text-gray-400 hover:text-white transition-colors"
           aria-label="Close"

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE JMdict [
+<!ENTITY n "noun (common) (futsuumeishi)">
+<!ENTITY v5r "Godan verb with 'ru' ending">
+<!ENTITY vi "intransitive verb">
+]>
+<JMdict>
+<entry>
+<ent_seq>1</ent_seq>
+<k_ele>
+<keb>雪</keb>
+<ke_pri>news1</ke_pri>
+</k_ele>
+<r_ele>
+<reb>ゆき</reb>
+<re_pri>news1</re_pri>
+</r_ele>
+<sense>
+<pos>&n;</pos>
+<gloss>snow</gloss>
+</sense>
+</entry>
+<entry>
+<ent_seq>2</ent_seq>
+<k_ele>
+<keb>降る</keb>
+</k_ele>
+<r_ele>
+<reb>くだる</reb>
+</r_ele>
+<sense>
+<pos>&v5r;</pos>
+<gloss>to descend</gloss>
+</sense>
+</entry>
+<entry>
+<ent_seq>3</ent_seq>
+<k_ele>
+<keb>降る</keb>
+<ke_pri>ichi1</ke_pri>
+</k_ele>
+<r_ele>
+<reb>ふる</reb>
+<re_pri>ichi1</re_pri>
+</r_ele>
+<sense>
+<pos>&v5r;</pos>
+<pos>&vi;</pos>
+<gloss>to fall (of rain, snow, etc.)</gloss>
+</sense>
+<sense>
+<gloss>to come down &amp; settle</gloss>
+</sense>
+</entry>
+</JMdict>
