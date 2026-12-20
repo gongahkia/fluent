@@ -1,4 +1,4 @@
-import { StrictMode, useCallback, useEffect, useState } from "react"
+import { StrictMode, useCallback, useEffect, useId, useState } from "react"
 import { createRoot } from "react-dom/client"
 import { browser } from "wxt/browser"
 import { MSG, send } from "../../lib/messages"
@@ -34,11 +34,13 @@ function Reading() {
 }
 
 function Popup() {
+  const uid = useId()
   const [tab, setTab] = useState(null)
   const [site, setSite] = useState(undefined)
   const [stats, setStats] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [aiOn, setAiOn] = useState(false)
   const origin = tab ? siteOrigin(tab.url || "") : null
 
   const refreshStats = useCallback(async (tabId) => {
@@ -57,6 +59,17 @@ function Popup() {
       if (s) refreshStats(active.id)
     })().catch((e) => setError(e.message))
   }, [refreshStats])
+
+  useEffect(() => {
+    send(MSG.SETTINGS).then((s) => setAiOn(Boolean(s.ai?.enabled))).catch(() => setAiOn(false))
+  }, [])
+
+  async function rewrite() {
+    setError(null)
+    const reply = await browser.tabs.sendMessage(tab.id, { type: MSG.PAGE_REWRITE }).catch((e) => ({ ok: false, error: e.message }))
+    if (!reply?.ok) return setError(reply?.error || "Could not reach the page")
+    window.close() // the answer shows on the page
+  }
 
   // permissions.request must be the first await in the click handler (Firefox requires the user gesture)
   async function toggleSite(on) {
@@ -77,6 +90,19 @@ function Popup() {
       setError(e.message)
     } finally {
       setBusy(false)
+    }
+  }
+
+  // mode/density changes reload the page so the content script starts over
+  async function updateAndReload(patch) {
+    setError(null)
+    try {
+      setSite(await send(MSG.SITE_UPDATE, { origin, patch }))
+      setStats(null)
+      await browser.tabs.reload(tab.id)
+      setTimeout(() => refreshStats(tab.id), 2000)
+    } catch (e) {
+      setError(e.message)
     }
   }
 
@@ -111,6 +137,35 @@ function Popup() {
             <Switch checked={Boolean(site)} disabled={busy} onChange={toggleSite} label="Enable Fluent on this site" />
           </div>
           {site && (
+            <div className="row">
+              <label htmlFor={`${uid}-mode`}>
+                Mode
+                <small>{site.mode === "immersion" ? "Words you are learning appear in this English page" : "This page is in the language you are learning"}</small>
+              </label>
+              <select id={`${uid}-mode`} value={site.mode || "read"} onChange={(e) => updateAndReload({ mode: e.target.value })}>
+                <option value="read">Reading</option>
+                <option value="immersion">Immersion</option>
+              </select>
+            </div>
+          )}
+          {site?.mode === "immersion" && (
+            <>
+              <div className="row">
+                <label htmlFor={`${uid}-density`}>How often<small>Swap a word every few sentences, or more</small></label>
+                <select id={`${uid}-density`} value={site.density || "medium"} onChange={(e) => updateAndReload({ density: e.target.value })}>
+                  <option value="low">Rarely</option>
+                  <option value="medium">Sometimes</option>
+                  <option value="high">Often</option>
+                </select>
+              </div>
+              {stats?.mode === "immersion" && (
+                <p className="muted" data-testid="swaps">
+                  {stats.available ? `${stats.swaps} word${stats.swaps === 1 ? "" : "s"} swapped on this page.` : "Save some words first: immersion uses your saved words that you are still learning."}
+                </p>
+              )}
+            </>
+          )}
+          {site && site.mode !== "immersion" && (
             <>
               <div className="row">
                 <div>
@@ -128,6 +183,7 @@ function Popup() {
               ) : (
                 <p className="muted">No words found on this page yet.</p>
               )}
+              {aiOn && <button type="button" className="link" onClick={rewrite} title="Select text on the page first">Rewrite selection at my level (AI)</button>}
             </>
           )}
         </>

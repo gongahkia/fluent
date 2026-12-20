@@ -649,7 +649,7 @@ class TranslationService {
    */
   async createMixedLanguageContent(
     text,
-    userLevel = 5,
+    _userLevel = 5,
     targetLang = "ja",
     sourceLang = "en"
   ) {

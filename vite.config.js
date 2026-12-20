@@ -35,6 +35,7 @@ function kuromojiDict() {
 export default defineConfig({
   plugins: [react(), tailwindcss(), kuromojiDict()],
   define: { __KUROMOJI_DICT_URL__: JSON.stringify(KUROMOJI_DICT_URL) },
+  worker: { format: 'es' }, // WebLLM worker uses dynamic imports
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

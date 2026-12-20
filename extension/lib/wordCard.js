@@ -19,6 +19,8 @@ button.s[aria-pressed="true"] { background: #ea580c; border-color: #ea580c; colo
 button.save { width: 100%; margin-top: 8px; padding: 6px; border: 0; border-radius: 6px; background: #ea580c; color: #fff; cursor: pointer; font: inherit; }
 button.save:disabled { background: #fdba74; cursor: default; }
 .keys { color: #9ca3af; font-size: 11px; margin-top: 6px; }
+button.ai { width: 100%; margin-top: 8px; padding: 5px; border: 1px solid #fdba74; border-radius: 6px; background: #fff7ed; color: #c2410c; cursor: pointer; font: inherit; font-size: 12px; }
+.ai-out { margin-top: 8px; padding: 6px 8px; background: #f9fafb; border-radius: 6px; font-size: 12px; white-space: pre-wrap; max-height: 180px; overflow: auto; }
 button.play { border: 0; background: none; cursor: pointer; font-size: 15px; padding: 0 2px; color: #ea580c; }
 button.play:disabled { color: #d1d5db; cursor: default; }
 .sentence { margin-top: 6px; font-size: 13px; color: #374151; display: flex; gap: 4px; align-items: flex-start; }
@@ -29,7 +31,7 @@ const STATUS_BUTTONS = [
   [STATUS.KNOWN, "Known", "Known (k)"], [STATUS.IGNORED, "Ignore", "Ignore: names, numbers (i)"],
 ]
 
-export function createWordCard({ onStatus, onSave, onClose, onSpeak, canSpeak = () => false }) {
+export function createWordCard({ onStatus, onSave, onClose, onSpeak, onExplain, canSpeak = () => false }) {
   const host = document.createElement("fluent-word-card")
   host.dataset.fluentUi = "1"
   const root = host.attachShadow({ mode: "open" })
@@ -95,6 +97,15 @@ export function createWordCard({ onStatus, onSave, onClose, onSpeak, canSpeak = 
       row.append(b)
     }
     card.append(row)
+    if (current.aiEnabled && sentence) {
+      const ai = current.ai
+      if (!ai) {
+        const b = el("button", "ai", "Explain this sentence (AI)")
+        b.onclick = () => onExplain?.(current)
+        card.append(b)
+      } else card.append(el("div", ai.error ? "ai-out muted" : "ai-out", ai.loading ? "Thinking… (on-device AI)" : ai.error || ai.text)) // model output as text only
+      if (ai?.text) card.append(el("div", "source", "AI suggestion: may be wrong"))
+    }
     const save = el("button", "save", saved ? "Saved to your words" : "Save to my words (s)")
     save.disabled = Boolean(saved)
     save.onclick = () => onSave(current)
@@ -134,5 +145,38 @@ export function createWordCard({ onStatus, onSave, onClose, onSpeak, canSpeak = 
     get open() { return Boolean(current) },
     get state() { return current },
     contains: (node) => host === node || host.contains(node),
+  }
+}
+
+// small floating panel for longer AI output (rewrite at my level)
+export function createNotePanel() {
+  const host = document.createElement("fluent-note")
+  host.dataset.fluentUi = "1"
+  const root = host.attachShadow({ mode: "open" })
+  const style = document.createElement("style")
+  style.textContent = `${CSS}\n.card { width: min(420px, calc(100vw - 16px)); } .body { white-space: pre-wrap; font-size: 14px; max-height: 50vh; overflow: auto; }`
+  const card = document.createElement("div")
+  card.className = "card"
+  card.setAttribute("role", "dialog")
+  card.hidden = true
+  root.append(style, card)
+  document.documentElement.appendChild(host)
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text ?? "" })
+  return {
+    show(title, text, rect, note) {
+      card.setAttribute("aria-label", title)
+      const head = el("div", "head")
+      const close = el("button", "close", "×")
+      close.setAttribute("aria-label", "Close")
+      close.onclick = () => { card.hidden = true }
+      head.append(el("span", "word", title), close)
+      card.replaceChildren(head, el("div", "body", text)) // text only, never HTML
+      if (note) card.append(el("div", "source", note))
+      card.hidden = false
+      const top = rect ? rect.bottom + 8 : 16
+      card.style.left = `${Math.max(8, Math.min(rect ? rect.left : 16, window.innerWidth - card.offsetWidth - 8))}px`
+      card.style.top = `${top + card.offsetHeight > window.innerHeight - 8 ? 16 : top}px`
+    },
+    hide: () => { card.hidden = true },
   }
 }

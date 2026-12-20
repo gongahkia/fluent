@@ -13,12 +13,12 @@ import React from "react";
 export const FluentLogo = ({ variant = "full", className = "", alt }) => {
   const defaultAlt = variant === "full" ? "Fluent Logo" : "Fluent";
   // Generate unique IDs to avoid conflicts when multiple logos are rendered
-  const uniqueId = React.useId ? React.useId() : Math.random().toString(36).substr(2, 9);
+  const uniqueId = React.useId(); // React 19 always has useId
 
   if (variant === "full") {
     return (
       <svg
-        id="fluent-logo-full"
+        id={`fluent-logo-full-${uniqueId}`}
         xmlns="http://www.w3.org/2000/svg"
         xmlnsXlink="http://www.w3.org/1999/xlink"
         viewBox="0 0 306.39 107.61"
@@ -113,7 +113,7 @@ export const FluentLogo = ({ variant = "full", className = "", alt }) => {
   // Short variant (F icon)
   return (
     <svg
-      id="fluent-logo-short"
+      id={`fluent-logo-short-${uniqueId}`}
       xmlns="http://www.w3.org/2000/svg"
       xmlnsXlink="http://www.w3.org/1999/xlink"
       viewBox="0 0 154.81 216.48"
@@ -123,7 +123,7 @@ export const FluentLogo = ({ variant = "full", className = "", alt }) => {
     >
       <defs>
         <linearGradient
-          id="linear-gradient-short"
+          id={`linear-gradient-short-${uniqueId}`}
           x1="77.41"
           y1="0"
           x2="77.41"
@@ -137,7 +137,7 @@ export const FluentLogo = ({ variant = "full", className = "", alt }) => {
       </defs>
       <g>
         <path
-          fill="url(#linear-gradient-short)"
+          fill={`url(#linear-gradient-short-${uniqueId})`}
           d="M86.55,0h0S0,0,0,0v216.47l43.47-32,43.08,32v-108.24l.2,4v-23.88h25.55c5.14,0,9.36.63,12.67,1.87,3.3,1.25,5.95,2.9,7.93,4.96,1.98,2.06,3.38,4.48,4.19,7.27.8,2.79,1.21,5.73,1.21,8.81h2.2v-56.42h-2.2c0,3.08-.41,5.98-1.21,8.7-.81,2.72-2.2,5.14-4.19,7.27-1.98,2.13-4.63,3.82-7.93,5.07-3.3,1.25-7.53,1.87-12.67,1.87h-25.55V10.61h29.74c6.31,0,11.57.85,15.75,2.53,4.19,1.69,7.6,4.07,10.24,7.16,2.64,3.08,4.74,6.72,6.28,10.9,1.54,4.19,2.83,8.78,3.86,13.77h2.2l-1.1-44.97h-67.16Z"
         />
       </g>

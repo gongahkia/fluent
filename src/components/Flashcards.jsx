@@ -5,7 +5,9 @@ import {
   Settings,
   Shuffle,
 } from "lucide-react"
-import React, { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { AI_TASKS, buildPrompt, parseCloze } from "@/engine/ai.js"
+import { generate } from "@/services/aiService"
 import {
   getLanguageByName,
   getLevelColor,
@@ -23,8 +25,10 @@ import { PronunciationButton } from "./ui/PronunciationButton"
 const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
   // Get language configuration
   const targetLanguage = userProfile?.targetLanguage || "Japanese"
+  const learning = userProfile?.settings?.learning || {}
+  const [cloze, setCloze] = useState(null) // { id, loading?, data?, error? } AI example for the current card only; never saved
   const languageConfig = getLanguageByName(targetLanguage)
-  const langLabels = languageConfig.uiLabels
+  const _langLabels = languageConfig.uiLabels
   const langFields = languageConfig.dictionaryFields
   const { currentUser } = useAuth()
 
@@ -147,6 +151,18 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
   const intervals = currentCard ? previewIntervals(currentCard.cardInfo) : null // what each rating would schedule
   const label = (key) => (intervals ? formatInterval(intervals[RATING[key]]) : "")
 
+  // optional AI: a fresh fill-in-the-blank sentence for the word on this card
+  const makeCloze = async (card) => {
+    setCloze({ id: card.id, loading: true })
+    try {
+      const reply = await generate(buildPrompt(AI_TASKS.CLOZE, { languageName: targetLanguage, word: card.word, level: userProfile?.level }), { engine: learning.aiEngine, modelId: learning.aiModel })
+      const data = parseCloze(reply, card.word)
+      setCloze(data ? { id: card.id, data } : { id: card.id, error: "The model's answer did not use the word; try again." })
+    } catch (e) {
+      setCloze({ id: card.id, error: e.message })
+    }
+  }
+
   const handleRating = async (rating) => {
     if (!currentCard || !currentUser) return
 
@@ -195,6 +211,9 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
     }
   }
 
+  const ratingRef = useRef(handleRating) // keyboard handler always calls the latest handleRating (it closes over the current card)
+  ratingRef.current = handleRating
+
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyPress = (e) => {
@@ -209,16 +228,16 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
         e.preventDefault()
       } else if (showAnswer) {
         if (e.key === keybinds.again) {
-          handleRating("again")
+          ratingRef.current("again")
           e.preventDefault()
         } else if (e.key === keybinds.hard) {
-          handleRating("hard")
+          ratingRef.current("hard")
           e.preventDefault()
         } else if (e.key === keybinds.good) {
-          handleRating("good")
+          ratingRef.current("good")
           e.preventDefault()
         } else if (e.key === keybinds.easy) {
-          handleRating("easy")
+          ratingRef.current("easy")
           e.preventDefault()
         }
       }
@@ -226,7 +245,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
 
     window.addEventListener("keydown", handleKeyPress)
     return () => window.removeEventListener("keydown", handleKeyPress)
-  }, [showAnswer, keybinds, currentCard, quizStarted])
+  }, [showAnswer, keybinds, quizStarted])
 
   // Get statistics
   const getStats = () => {
@@ -248,7 +267,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
         <div className="mb-6">
           <div className="flex items-center gap-3 mb-2">
             {onBack && (
-              <button
+              <button type="button"
                 onClick={onBack}
                 className="p-2 text-gray-600 hover:text-gray-900 transition-colors rounded-lg hover:bg-gray-100"
                 title="Back to Saved Words"
@@ -304,7 +323,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
             Study Mode
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <button
+            <button type="button"
               onClick={() => handleStudyModeChange("due")}
               className={`px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
                 studyMode === "due"
@@ -324,7 +343,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                 words
               </div>
             </button>
-            <button
+            <button type="button"
               onClick={() => handleStudyModeChange("new")}
               className={`px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
                 studyMode === "new"
@@ -335,7 +354,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
               <div className="font-bold">New</div>
               <div className="text-xs opacity-90">{stats.newCards} words</div>
             </button>
-            <button
+            <button type="button"
               onClick={() => handleStudyModeChange("review")}
               className={`px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
                 studyMode === "review"
@@ -346,7 +365,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
               <div className="font-bold">Review</div>
               <div className="text-xs opacity-90">{stats.learning} words</div>
             </button>
-            <button
+            <button type="button"
               onClick={() => handleStudyModeChange("all")}
               className={`px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
                 studyMode === "all"
@@ -363,7 +382,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
         {/* Start Quiz Button */}
         {getFilteredFlashcards().length > 0 ? (
           <div className="text-center">
-            <button
+            <button type="button"
               onClick={handleStartQuiz}
               className="inline-flex items-center gap-3 px-8 py-4 bg-orange-600 text-white rounded-lg font-medium text-lg hover:bg-orange-700 transition-colors shadow-lg"
             >
@@ -423,21 +442,21 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <button
+            <button type="button"
               onClick={() => setShowSettings(!showSettings)}
               className="p-2 text-gray-600 hover:text-gray-900 transition-colors"
               title="Settings"
             >
               <Settings className="w-5 h-5" />
             </button>
-            <button
+            <button type="button"
               onClick={resetProgress}
               className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
               <span className="text-sm">Reset</span>
             </button>
-            <button
+            <button type="button"
               onClick={onBack || handleBackToStart}
               className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
             >
@@ -517,7 +536,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                   />
                 </div>
               </div>
-              <button
+              <button type="button"
                 onClick={() => setShowSettings(false)}
                 className="mt-6 w-full bg-orange-600 text-white py-2 rounded-lg hover:bg-orange-700 transition-colors"
               >
@@ -582,11 +601,24 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                     />
                   </div>
                   <p className="text-xl text-gray-600">{currentCard.reading}</p>
+                  {learning.aiEnabled && (cloze?.id !== currentCard.id ? (
+                    <button type="button" onClick={() => makeCloze(currentCard)} className="mt-3 text-sm text-orange-700 underline">New example sentence (AI)</button>
+                  ) : (
+                    <div className="mt-4 rounded-lg bg-orange-50 p-3 text-gray-800" data-testid="ai-cloze">
+                      {cloze.loading ? <p className="text-sm">Thinking… (on-device AI)</p> : cloze.error ? <p className="text-sm text-red-600">{cloze.error}</p> : (
+                        <>
+                          <p className="text-lg">{cloze.data.before}<mark className="bg-orange-100 text-orange-800 rounded px-1">{showAnswer ? cloze.data.answer : "＿＿"}</mark>{cloze.data.after}</p>
+                          {showAnswer && cloze.data.translation && <p className="text-sm text-gray-600 mt-1">{cloze.data.translation}</p>}
+                          <p className="text-xs text-gray-500 mt-1">AI suggestion: may be wrong</p>
+                        </>
+                      )}
+                    </div>
+                  ))}
                   {currentCard.example && (
                     <div className="flex items-start justify-center gap-2 mt-4 text-lg text-gray-800" data-testid="card-sentence">
                       <p>
                         {sentenceParts(cleanExampleText(currentCard.example), [currentCard.surface, currentCard.word]).map((part, i) =>
-                          part.match ? <mark key={i} className="bg-orange-100 text-orange-800 rounded px-0.5">{part.text}</mark> : <span key={i}>{part.text}</span>)}
+                          part.match ? <mark key="word" className="bg-orange-100 text-orange-800 rounded px-0.5">{part.text}</mark> : <span key={i === 0 ? "before" : "after"}>{part.text}</span>)}
                       </p>
                       <PronunciationButton text={cleanExampleText(currentCard.example)} language={targetLanguage} size="sm" />
                     </div>
@@ -623,7 +655,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                     )}
                   </div>
                 ) : (
-                  <button
+                  <button type="button"
                     onClick={() => setShowAnswer(true)}
                     className="bg-orange-600 text-white px-8 py-4 rounded-lg font-medium hover:bg-orange-700 transition-colors text-lg"
                   >
@@ -637,7 +669,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
             <div className="flex justify-center gap-3">
               {showAnswer ? (
                 <>
-                  <button
+                  <button type="button"
                     onClick={() => handleRating("again")}
                     className="flex-1 max-w-xs bg-red-500 text-white px-4 py-4 rounded-lg font-medium hover:bg-red-600 transition-colors"
                   >
@@ -646,7 +678,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                       {label("again")} ({keybinds.again})
                     </div>
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => handleRating("hard")}
                     className="flex-1 max-w-xs bg-orange-500 text-white px-4 py-4 rounded-lg font-medium hover:bg-orange-600 transition-colors"
                   >
@@ -655,7 +687,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                       {label("hard")} ({keybinds.hard})
                     </div>
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => handleRating("good")}
                     className="flex-1 max-w-xs bg-amber-500 text-white px-4 py-4 rounded-lg font-medium hover:bg-amber-600 transition-colors"
                   >
@@ -664,7 +696,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                       {label("good")} ({keybinds.good})
                     </div>
                   </button>
-                  <button
+                  <button type="button"
                     onClick={() => handleRating("easy")}
                     className="flex-1 max-w-xs bg-orange-500 text-white px-4 py-4 rounded-lg font-medium hover:bg-orange-600 transition-colors"
                   >
@@ -699,7 +731,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
             <p className="text-gray-600 mb-4">
               Save some words from the learning feed to start practicing!
             </p>
-            <button
+            <button type="button"
               onClick={handleBackToStart}
               className="text-orange-600 hover:text-orange-700 font-medium"
             >

@@ -21,6 +21,20 @@ Words are tinted by status: blue = new, orange (fading) = learning 1–4, no tin
 | Hear a word or its sentence | 🔊 on the word card, or `p` (uses voices installed in your browser/OS) |
 | Saved words, flashcards, settings, backups | Toolbar popup → **Saved words & flashcards** |
 
+### Immersion mode (English pages)
+
+On an English page, turn Fluent on and set the popup's **Mode** to **Immersion**. Words you saved and are still learning replace their English meaning on the page (one-word meanings only; words marked known or ignored are skipped). Click a swapped word to see the English it replaced. **How often** sets how many words are swapped; the badge shows the count. Nothing is looked up or sent anywhere: it uses your saved words only.
+
+### Optional AI (Chrome)
+
+Off by default. Settings → **AI** → turn on, then use your browser's built-in model (Chrome's Prompt API, downloaded by Chrome) or download an open model that runs in the browser with [WebLLM](https://github.com/mlc-ai/web-llm) (Qwen 2.5, about 400 MB–1 GB from Hugging Face, needs WebGPU). It adds:
+
+- **Explain this sentence** on the word card
+- **Rewrite selection at my level** in the toolbar popup (select text on the page first)
+- **New example sentence** on flashcards: a fill-in-the-blank sentence for the card's word, shown once and never saved
+
+Everything runs on your device; answers can be wrong and are labelled as AI suggestions. The Firefox build leaves AI out (Firefox has no offscreen documents, and add-on review rejects the 6 MB WebLLM files).
+
 ## Review and moving your words
 
 - **Flashcards** use [FSRS](https://github.com/open-spaced-repetition/ts-fsrs) scheduling. A word saved from a page keeps the sentence it appeared in; the card shows that sentence with the word highlighted. Progress from earlier versions is converted, not reset.

@@ -25,7 +25,7 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: 'Fluent',
     description: 'Read real text in the language you are learning, with help for the words you do not know yet.',
-    permissions: ['storage', 'scripting', 'activeTab'],
+    permissions: ['storage', 'scripting', 'activeTab', ...(browser === 'firefox' ? [] : ['offscreen'])], // offscreen: optional on-device AI (Chrome only)
     host_permissions: [...providerHosts, ...(E2E ? ['http://localhost/*', 'http://127.0.0.1/*'] : [])], // translation services only
     optional_host_permissions: ['*://*/*'], // asked per site when the user turns Fluent on there
     content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" }, // sql.js (WebAssembly SQLite) builds Anki decks; allows compiling WASM only, not JS eval
@@ -38,8 +38,10 @@ export default defineConfig({
       for (const name of readdirSync(KUROMOJI_DICT_DIR)) files.push({ absoluteSrc: join(KUROMOJI_DICT_DIR, name), relativeDest: `kuromoji-dict/${name}` })
     },
   },
-  vite: () => ({
+  vite: ({ browser }) => ({
     plugins: [react(), tailwindcss()],
-    define: { __KUROMOJI_DICT_URL__: JSON.stringify('/kuromoji-dict/') },
+    resolve: browser === 'firefox' ? { alias: { '@mlc-ai/web-llm': fileURLToPath(new URL('./src/services/webllmUnavailable.js', import.meta.url)) } } : {}, // AI in the extension needs Chrome; AMO rejects the 6 MB WebLLM files
+    define: { __KUROMOJI_DICT_URL__: JSON.stringify('/kuromoji-dict/'), __FLUENT_FAKE_AI__: JSON.stringify(E2E) }, // e2e: canned AI answers
+    worker: { format: 'es' },
   }),
 })

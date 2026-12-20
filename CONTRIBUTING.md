@@ -12,13 +12,16 @@ $ pnpm dev
 ## Before opening a pull request
 
 ```console
+$ pnpm lint
 $ pnpm test
 $ pnpm build
 $ pnpm test:e2e          # needs Chromium; uses Playwright's if installed, else /usr/bin/chromium
 $ pnpm ext:lint:firefox
 ```
 
-CI runs unit tests, the build, Firefox lint and the e2e test on every pull request. Lint (`pnpm lint`) currently reports existing errors across the codebase; please don't add new ones in the files you touch.
+CI runs lint, unit tests, the build, Firefox lint and the e2e test on every pull request.
+
+The e2e build (`FLUENT_E2E=1`) gives AI features canned answers (`__FLUENT_FAKE_AI__`), so tests never download a model. AI prompts and parsing live in `src/engine/ai.js` (unit-tested); engines in `src/services/aiService.js`.
 
 ## Guidelines
 

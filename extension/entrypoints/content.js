@@ -7,8 +7,9 @@ import { mixTokens } from "@/engine/mix.js"
 import { STATUS } from "@/engine/status.js"
 import { MSG, send } from "../lib/messages"
 import { SKIP_TAGS, batchByLength, buildPieces, mapLimit, shortGloss } from "../lib/pageText"
-import { createWordCard } from "../lib/wordCard"
+import { createNotePanel, createWordCard } from "../lib/wordCard"
 import { createSpeaker } from "../lib/speech"
+import { startImmersion } from "../lib/immersion"
 
 const MAX_ENGLISH_LOOKUPS = 300 // per page, to keep online translation calls bounded
 const STYLE = `
@@ -35,6 +36,7 @@ async function start() {
   const origin = location.origin
   const [settings, site] = await Promise.all([send(MSG.SETTINGS), send(MSG.SITE_GET, { origin })])
   if (!site) return
+  if (site.mode === "immersion") return startImmersion({ settings, site }) // English page: swap learning words in
   const { language } = settings
   const charSource = mappings.languages[language]?.characterRanges?.regex
   const scriptRe = charSource ? new RegExp(charSource, "u") : null
@@ -57,6 +59,7 @@ async function start() {
     onStatus: (lemma, status) => setStatus(lemma, status),
     onSave: (state) => saveWord(state),
     onSpeak: (text) => speaker.speak(text, language),
+    onExplain: (state) => explain(state),
     canSpeak: () => speaker.canSpeak(language),
   })
   speaker.onVoices(() => card.open && card.update({})) // Chrome lists voices late; re-enable play buttons
@@ -196,7 +199,28 @@ async function start() {
       send(MSG.LOOKUP, { language, token: { text: state.text, lemma, reading: state.reading } }).catch(() => null),
       send(MSG.SETTINGS).catch(() => settings),
     ])
-    if (card.state?.lemma === lemma) card.update({ lookup: result, loading: false, online: s.online, hasPack: Boolean(s.pack), reading: state.reading || result?.reading || null })
+    if (card.state?.lemma === lemma) card.update({ lookup: result, loading: false, online: s.online, hasPack: Boolean(s.pack), aiEnabled: Boolean(s.ai?.enabled), reading: state.reading || result?.reading || null })
+  }
+
+  // ---------- optional AI ----------
+  async function explain(state) {
+    card.update({ ai: { loading: true } })
+    const reply = await send(MSG.AI_RUN, { task: "explain", sentence: state.sentence, word: state.text }).then((text) => ({ text }), (e) => ({ error: e.message }))
+    if (card.state?.lemma === state.lemma) card.update({ ai: reply })
+  }
+
+  const panel = createNotePanel()
+  async function rewriteSelection() {
+    const sel = window.getSelection()
+    const text = sel?.toString().trim()
+    if (!text) return panel.show("Rewrite at my level", "Select some text on the page first, then try again.")
+    const rect = sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null
+    panel.show("Rewrite at my level", "Thinking… (on-device AI)", rect)
+    try {
+      panel.show("Rewrite at my level", await send(MSG.AI_RUN, { task: "rewrite", text }), rect, "AI suggestion: may be wrong")
+    } catch (e) {
+      panel.show("Rewrite at my level", e.message, rect)
+    }
   }
 
   async function saveWord(state) {
@@ -251,6 +275,11 @@ async function start() {
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     if (message?.type === MSG.PAGE_STATS) {
       sendResponse({ ok: true, data: stats() })
+      return false
+    }
+    if (message?.type === MSG.PAGE_REWRITE) {
+      rewriteSelection()
+      sendResponse({ ok: true, data: null })
       return false
     }
     if (message?.type === MSG.PAGE_REFRESH) {

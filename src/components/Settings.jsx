@@ -5,15 +5,18 @@ import {
   Database,
   Globe,
   Moon,
+  Sparkles,
   Sun,
 } from "lucide-react"
-import React, { useState } from "react"
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { FluentLogo } from "@/components/ui/FluentLogo"
 import { useAuth } from "@/contexts/AuthContext"
 import { updateUserProfile } from "@/services/localDatabaseService"
 import DataTab from "./Profile/DataTab"
 import DictionariesTab from "./Profile/DictionariesTab"
+import AiTab from "./Profile/AiTab"
+import { WEBLLM_MODELS } from "@/engine/ai.js"
 import LearningTab from "./Profile/LearningTab"
 
 const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
@@ -29,6 +32,9 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
     // Learning settings
     intermediateMode: userProfile?.settings?.learning?.intermediateMode ?? true,
     onlineLookup: userProfile?.settings?.learning?.onlineLookup ?? "auto", // see onlineAllowed() in src/engine/lookup.js
+    aiEnabled: userProfile?.settings?.learning?.aiEnabled ?? false, // optional on-device AI, off until the user sets it up
+    aiEngine: userProfile?.settings?.learning?.aiEngine ?? "auto",
+    aiModel: userProfile?.settings?.learning?.aiModel ?? WEBLLM_MODELS[0].id,
   })
 
   const [isLoading, setIsLoading] = useState(false)
@@ -71,7 +77,7 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
       const profileUpdates = {
         nativeLanguage: formData.nativeLanguage,
         targetLanguage: formData.targetLanguage,
-        level: parseInt(formData.learningLevel),
+        level: parseInt(formData.learningLevel, 10),
         settings: {
           appearance: {
             theme: formData.theme,
@@ -80,6 +86,9 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
             ...userProfile?.settings?.learning, // keep learning settings this form doesn't show
             intermediateMode: Boolean(formData.intermediateMode),
             onlineLookup: formData.onlineLookup,
+            aiEnabled: Boolean(formData.aiEnabled),
+            aiEngine: formData.aiEngine,
+            aiModel: formData.aiModel,
           },
         },
       }
@@ -138,6 +147,12 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
       component: <DictionariesTab formData={formData} handleInputChange={handleInputChange} />,
     },
     {
+      id: "ai",
+      title: "AI",
+      icon: Sparkles,
+      component: <AiTab formData={formData} handleInputChange={handleInputChange} />,
+    },
+    {
       id: "data",
       title: "Data",
       icon: Database,
@@ -152,7 +167,7 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-4">
-              <button
+              <button type="button"
                 onClick={onBack}
                 className="p-2 hover:bg-gray-100 rounded-lg transition-all duration-300"
               >
@@ -195,7 +210,7 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
             {settingsSections.map((section) => {
               const Icon = section.icon
               return (
-                <button
+                <button type="button"
                   key={section.id}
                   onClick={() => setActiveTab(section.id)}
                   className={`
@@ -242,13 +257,13 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
                       section.component
                     ) : (
                       <div className="space-y-4">
-                        {section.items?.map((item, index) => (
-                          <div key={index} className="space-y-2">
-                            <label className="block text-sm font-medium text-gray-700">
+                        {section.items?.map((item) => (
+                          <div key={item.name} className="space-y-2">
+                            <label htmlFor={`setting-${item.name}`} className="block text-sm font-medium text-gray-700">
                               {item.label}
                             </label>
                             {item.type === "input" && (
-                              <input
+                              <input id={`setting-${item.name}`}
                                 type="text"
                                 name={item.name}
                                 value={item.value}
@@ -259,7 +274,7 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
                               />
                             )}
                             {item.type === "textarea" && (
-                              <textarea
+                              <textarea id={`setting-${item.name}`}
                                 name={item.name}
                                 value={item.value}
                                 onChange={handleInputChange}
@@ -270,20 +285,20 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
                             )}
                             {item.type === "checkbox" && (
                               <div className="flex items-center">
-                                <input
+                                <input id={`setting-${item.name}`}
                                   type="checkbox"
                                   name={item.name}
                                   checked={item.checked}
                                   onChange={handleInputChange}
                                   className="w-4 h-4 text-orange-600 border-gray-300 rounded focus:ring-orange-500 transition-all duration-300"
                                 />
-                                <label className="ml-3 text-sm text-gray-600">
+                                <label htmlFor={`setting-${item.name}`} className="ml-3 text-sm text-gray-600">
                                   {item.help}
                                 </label>
                               </div>
                             )}
                             {item.type === "select" && (
-                              <select
+                              <select id={`setting-${item.name}`}
                                 name={item.name}
                                 value={item.value}
                                 onChange={handleInputChange}

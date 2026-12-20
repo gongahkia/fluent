@@ -4,12 +4,14 @@ import { getTokenizer } from "kuromojin"
 import { browser } from "wxt/browser"
 import { defineBackground } from "wxt/utils/define-background"
 import { createJapanesePlugin } from "@/engine/languages/ja.js"
+import { AI_TASKS, buildPrompt, cleanReply } from "@/engine/ai.js"
+import { buildSwapMap } from "@/engine/immersion.js"
 import { lookupWord, onlineAllowed } from "@/engine/lookup.js"
 import { createRegistry } from "@/engine/registry.js"
 import { STATUS, isValidStatus } from "@/engine/status.js"
 import { openStorage } from "@/engine/storage.js"
 import { tryLibreTranslate, tryLingva, tryMyMemory } from "@/services/translationProviders"
-import { MSG } from "../lib/messages"
+import { AI_OFFSCREEN, MSG } from "../lib/messages"
 import { contentScriptId, getSite, getSites, originPattern, putSite } from "../lib/sites"
 import { installXhrShim } from "../lib/xhrShim"
 
@@ -55,7 +57,18 @@ export default defineBackground(() => {
     const languageName = profile?.targetLanguage || "Japanese"
     const language = Object.entries(mappings.languages).find(([, l]) => l.name === languageName)?.[0] || "ja"
     const pack = await (await storage()).getPack(language)
-    return { language, languageName, level: profile?.level ?? 3, pack: pack ? { source: pack.source, entries: pack.entries } : null, online: onlineAllowed(profile?.settings?.learning?.onlineLookup, Boolean(pack)) }
+    const learning = profile?.settings?.learning || {}
+    const ai = { enabled: Boolean(learning.aiEnabled) && Boolean(browser.offscreen), engine: learning.aiEngine || "auto", model: learning.aiModel || undefined } // AI needs Chrome's offscreen documents
+    return { language, languageName, level: profile?.level ?? 3, pack: pack ? { source: pack.source, entries: pack.entries } : null, online: onlineAllowed(learning.onlineLookup, Boolean(pack)), ai }
+  }
+
+  // one offscreen document hosts the model (service workers have no page for WebGPU or the Prompt API)
+  let creatingOffscreen = null
+  async function ensureOffscreen() {
+    const url = browser.runtime.getURL("/offscreen.html")
+    if ((await browser.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"], documentUrls: [url] })).length) return
+    creatingOffscreen ??= browser.offscreen.createDocument({ url, reasons: ["WORKERS"], justification: "Runs the optional on-device language model in a worker" }).finally(() => { creatingOffscreen = null })
+    await creatingOffscreen
   }
 
   // keep registered content scripts equal to the enabled sites we still have permission for
@@ -133,6 +146,27 @@ export default defineBackground(() => {
 
     [MSG.SITE_GET]: ({ origin }) => getSite(origin),
 
+    [MSG.AI_RUN]: async ({ task, sentence, word, text }) => {
+      const s = await settings()
+      if (!s.ai.enabled) throw new Error("AI help is off. Turn it on in Settings → AI.")
+      let knownWords = []
+      if (task === AI_TASKS.REWRITE) knownWords = [...(await (await storage()).statusMap(s.language)).entries()].filter(([, st]) => st === STATUS.KNOWN).map(([w]) => w)
+      const messages = buildPrompt(task, { languageName: s.languageName, sentence, word, text, level: s.level, knownWords })
+      await ensureOffscreen()
+      const reply = await browser.runtime.sendMessage({ type: AI_OFFSCREEN, messages, options: { engine: s.ai.engine, modelId: s.ai.model } })
+      if (!reply?.ok) throw new Error(reply?.error || "AI did not answer")
+      return cleanReply(reply.data)
+    },
+
+    // saved words still being learned, keyed by their English meaning, for immersion mode on English pages
+    [MSG.SWAP_WORDS]: async () => {
+      const s = await storage()
+      const { language, languageName } = await settings()
+      const fields = mappings.dictionaryFields?.[language] || { word: "word", reading: "reading", meaning: "english" }
+      const [words, statuses] = await Promise.all([s.listDictionary(languageName), s.statusMap(language)])
+      return [...buildSwapMap(words, fields, (w) => statuses.get(String(w).toLowerCase()) ?? STATUS.LEARNING_1).values()]
+    },
+
     // the popup already obtained host permission (it needs the user's click)
     [MSG.SITE_ENABLE]: async ({ origin, tabId }) => {
       if (!(await browser.permissions.contains({ origins: [originPattern(origin)] }))) throw new Error("No permission for this site")
@@ -157,10 +191,10 @@ export default defineBackground(() => {
       return putSite(origin, { ...site, ...patch })
     },
 
-    [MSG.BADGE]: async ({ knownRatio, totalWords }, sender) => {
+    [MSG.BADGE]: async ({ knownRatio, totalWords, text }, sender) => {
       const tabId = sender?.tab?.id
       if (tabId == null) return null
-      await browser.action.setBadgeText({ tabId, text: totalWords ? `${Math.round(knownRatio * 100)}%` : "" })
+      await browser.action.setBadgeText({ tabId, text: text ?? (totalWords ? `${Math.round(knownRatio * 100)}%` : "") })
       await browser.action.setBadgeBackgroundColor({ tabId, color: "#ea580c" })
       return null
     },

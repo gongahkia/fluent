@@ -1,4 +1,4 @@
-import React, { useState } from "react"
+import { useState } from "react"
 import Dictionary from "./Dictionary"
 import Flashcards from "./Flashcards"
 

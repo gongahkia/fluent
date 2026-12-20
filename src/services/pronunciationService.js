@@ -210,7 +210,7 @@ class PronunciationService {
    * Stop current speech
    */
   stop() {
-    if (this.synth && this.synth.speaking) {
+    if (this.synth?.speaking) {
       this.synth.cancel();
       this.currentUtterance = null;
     }
@@ -220,7 +220,7 @@ class PronunciationService {
    * Pause current speech
    */
   pause() {
-    if (this.synth && this.synth.speaking && !this.synth.paused) {
+    if (this.synth?.speaking && !this.synth.paused) {
       this.synth.pause();
     }
   }
@@ -229,7 +229,7 @@ class PronunciationService {
    * Resume paused speech
    */
   resume() {
-    if (this.synth && this.synth.paused) {
+    if (this.synth?.paused) {
       this.synth.resume();
     }
   }

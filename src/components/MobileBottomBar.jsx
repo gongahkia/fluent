@@ -1,4 +1,4 @@
-import React from 'react'
+
 import { BookOpen, Settings } from 'lucide-react'
 
 /**
@@ -39,7 +39,7 @@ const MobileBottomBar = ({ currentView, onNavigate, isGuest = false }) => {
           const isDisabled = isGuest && (item.id === 'dictionary' || item.id === 'savedposts');
 
           return (
-            <button
+            <button type="button"
               key={item.id}
               onClick={() => onNavigate(item.id)}
               className={`flex flex-col items-center justify-center flex-1 h-full transition-all duration-300 ${

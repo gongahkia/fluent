@@ -16,6 +16,12 @@ const PAGE = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>
 <p>English only paragraph.</p>
 </body></html>`
 
+const EN_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Books</title></head><body>
+<p id="e1">I read a book on the train. The book was long, and the train was slow.</p>
+<p id="e2">BOOK SALE today. Another book? <a href="/elsewhere">book shop</a></p>
+<textarea>book</textarea>
+</body></html>`
+
 function chromiumPath() {
   const bundled = chromium.executablePath()
   if (existsSync(bundled)) return bundled
@@ -28,9 +34,9 @@ test.describe.configure({ mode: "serial" }) // the second test reviews what the 
 
 test.beforeAll(async () => {
   if (!existsSync(join(EXT, "manifest.json"))) throw new Error("Build first: pnpm ext:build:e2e")
-  server = createServer((_req, res) => {
+  server = createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" })
-    res.end(PAGE)
+    res.end(req.url.startsWith("/en") ? EN_PAGE : PAGE)
   })
   await new Promise((r) => server.listen(0, "127.0.0.1", r))
   origin = `http://localhost:${server.address().port}`
@@ -223,4 +229,68 @@ test("installed dictionary pack answers lookups offline and turns online lookup 
   await tab.getByRole("button", { name: "Remove JMdict pack" }).click()
   await expect(tab).toContainText("No dictionary packs installed.")
   expect((await message(ext, "fluent:settings", {})).data.online).toBe(true)
+})
+
+test("immersion mode swaps saved words into an English page", async () => {
+  // 本 (book) was imported as learning-2 by the Lute import above
+  const ext = await extensionPage()
+  expect((await message(ext, "fluent:siteUpdate", { origin, patch: { mode: "immersion", density: "high" } })).ok).toBe(true)
+  const page = await context.newPage()
+  await page.goto(`${origin}/en`)
+  const swaps = page.locator("#e1 .fluent-swap")
+  await expect(swaps.first()).toHaveText("本", { timeout: 15_000 })
+  await expect(page.locator("#e2 .fluent-swap", { hasText: "本" })).toHaveCount(1) // ALL-CAPS "BOOK" skipped; link text needs Alt to toggle
+  await expect(page.locator("textarea .fluent-swap")).toHaveCount(0)
+  await expect(page.locator("#e1")).toContainText("train") // words not saved stay English
+  await swaps.first().click()
+  await expect(swaps.first()).toHaveText("book")
+  await swaps.first().click()
+  await expect(swaps.first()).toHaveText("本")
+  const tabId = await sw.evaluate(async (url) => (await globalThis.chrome.tabs.query({ url: `${url}/en` })).at(-1).id, origin)
+  const stats = await sw.evaluate((id) => globalThis.chrome.tabs.sendMessage(id, { type: "fluent:pageStats" }), tabId)
+  expect(stats.data.mode).toBe("immersion")
+  expect(stats.data.swaps).toBeGreaterThanOrEqual(2)
+  expect(await sw.evaluate((id) => globalThis.chrome.action.getBadgeText({ tabId: id }), tabId)).toBe(String(stats.data.swaps))
+  await message(ext, "fluent:siteUpdate", { origin, patch: { mode: "read" } })
+})
+
+test("optional AI: settings, explain on the word card, rewrite selection, flashcard cloze (canned e2e engine)", async () => {
+  const options = await context.newPage()
+  await options.goto(`chrome-extension://${extensionId}/options.html`)
+  await options.getByRole("banner").getByRole("button", { name: "Settings" }).click()
+  await options.getByRole("button", { name: "AI", exact: true }).click()
+  const tab = options.getByTestId("ai")
+  await expect(tab).toContainText("Ready: your browser's built-in model is installed.")
+  const ext = await extensionPage()
+  expect((await message(ext, "fluent:settings", {})).data.ai.enabled).toBe(false) // off by default
+  await tab.getByLabel("Turn on AI help").check()
+  await options.getByRole("button", { name: "Save Changes" }).click()
+  await expect.poll(async () => (await message(ext, "fluent:settings", {})).data.ai.enabled).toBe(true)
+
+  // explain: content script -> background -> offscreen document -> back
+  const page = await context.newPage()
+  await page.goto(`${origin}/`)
+  await page.locator('#p1 .fluent-w[data-lemma="雪"]').click({ timeout: 30_000 })
+  const card = page.locator("fluent-word-card .card")
+  await card.getByRole("button", { name: "Explain this sentence (AI)" }).click()
+  await expect(card.locator(".ai-out")).toHaveText("[explained] 今日は雪がふりましたね。")
+  await expect(card).toContainText("AI suggestion: may be wrong")
+  await page.keyboard.press("Escape")
+
+  // rewrite the selection (the popup sends this message)
+  await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector("#p1")); getSelection().removeAllRanges(); getSelection().addRange(r) })
+  const tabId = await sw.evaluate(async (url) => (await globalThis.chrome.tabs.query({ url: `${url}/` })).at(-1).id, origin)
+  await sw.evaluate((id) => globalThis.chrome.tabs.sendMessage(id, { type: "fluent:pageRewrite" }), tabId)
+  await expect(page.locator("fluent-note .card .body")).toHaveText(/^\[rewritten\] 今日は/)
+
+  // cloze on a flashcard (runs in the options page itself)
+  await options.reload()
+  await options.getByTitle("Practice Quiz").click()
+  await options.getByRole("button", { name: /Start Random Quiz/ }).click()
+  await options.getByRole("button", { name: "New example sentence (AI)" }).click()
+  const cloze = options.getByTestId("ai-cloze")
+  await expect(cloze).toContainText("今日は＿＿を読みます。")
+  await options.keyboard.press(" ")
+  await expect(cloze.locator("mark")).toHaveText("雪")
+  await expect(cloze).toContainText("Today I read a 雪.")
 })

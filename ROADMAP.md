@@ -13,7 +13,7 @@ A free, open-source browser extension for intermediate self-learners that turns 
 | Data | Local only (IndexedDB) with JSON export/import; no accounts, no server |
 | Meanings & English support | Offline dictionary packs first; online sentence translation only if the user turns it on |
 | Review | Built-in spaced repetition and Anki export |
-| AI | None in v1 |
+| AI | None in v1; optional on-device AI added after Phase 4 (Chrome) |
 | Existing React app | Becomes the extension's UI (popup, options, word list, review) |
 | License | None yet (see Open questions) |
 
@@ -21,11 +21,10 @@ A free, open-source browser extension for intermediate self-learners that turns 
 - Accounts, Firebase, cloud sync
 - Social features: comments, profiles, follows, notifications, user search
 - Scraped content cache (Reddit feed), admin server, serverless translate API
-- In-browser AI (`@mlc-ai/web-llm`)
 - Safari, mobile, standalone web app
 
-## Phase 0: Cleanup (done, not yet committed)
-Firebase was replaced by a local-storage adapter with the same API (`src/services/localDatabaseService.js`) so the dictionary and flashcards keep working; the feed and saved posts were removed; onboarding lost its subreddit step; Settings keeps Learning and Appearance only. Repo-wide lint errors predate this phase and remain.
+## Phase 0: Cleanup (done)
+Firebase was replaced by a local-storage adapter with the same API (`src/services/localDatabaseService.js`) so the dictionary and flashcards keep working; the feed and saved posts were removed; onboarding lost its subreddit step; Settings keeps Learning and Appearance only. Repo-wide lint errors were fixed after Phase 4.
 
 - Remove `admin/`, `api/`, `backend/` scraper and pruner, `cache/`, `public/cache/`, `scripts/sync-cache-to-public.mjs`
 - Remove Firebase (`src/lib/firebase.js`, `src/services/firebase/`, `authService.js`, `AuthContext.jsx`) and `encryptionService.js`
@@ -74,9 +73,12 @@ Firebase was replaced by a local-storage adapter with the same API (`src/service
 - CONTRIBUTING guide for adding a language plugin or dictionary pack
 - Suggested reading: per-language, per-level list of links (no copied text), edited by pull request
 
+## After Phase 4 (done)
+- Cleanup: unused files and packages removed; repo-wide lint fixed and run in CI
+- Immersion (Toucan-style) mode: saved words still being learned replace their English meaning on English pages (`src/engine/immersion.js`, `extension/lib/immersion.js`); click to reveal, adjustable density
+- Optional on-device AI, off by default: explain a sentence (word card), rewrite a selection at your level (popup), cloze sentences (flashcards). Chrome's built-in Prompt API first, WebLLM (Qwen 2.5) second; runs in an offscreen document for pages and directly in the options page. Firefox build excludes it. Not verified: answers from a real model (tests use canned answers; no model was downloaded)
+
 ## Later
-- Optional in-browser AI: grammar explanations, rewrite a passage at your level, cloze questions
-- Toucan-style mode: target-language words in English pages
 - Writing practice with grammar feedback; speaking practice via speech-to-text
 - Optional self-hostable sync
 - Safari, mobile (PWA)
@@ -88,6 +90,7 @@ Firebase was replaced by a local-storage adapter with the same API (`src/service
 - **Online fallback provider**: which free service, and how to warn users that page text leaves the device
 - **Store accounts**: who owns the Chrome Web Store and Firefox Add-ons developer accounts
 - **Firefox add-on ID**: the build uses the placeholder `fluent-reader@example.org`; choose a real one before publishing
+- **AI model choice**: Qwen 2.5 (Apache-2.0) via WebLLM; Chrome's built-in model has its own terms from Google. Check both before publishing
 - **Firefox data collection declaration**: `web-ext lint` warns that `data_collection_permissions` is missing. Online lookup sends looked-up words to translation services, so declaring "none" would be wrong; pick the right category before publishing
 
 ## Risks

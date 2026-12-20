@@ -34,7 +34,7 @@ Object.entries(translationMappings.languages).forEach(([code, langData]) => {
     // Get translation pairs for this language
     translationPairs: Object.entries(translationMappings.translationPairs)
       .filter(([_, pair]) => pair.from === code && pair.enabled)
-      .reduce((acc, [key, pair]) => {
+      .reduce((acc, [, pair]) => {
         acc[pair.to] = {
           from: pair.from,
           to: pair.to
@@ -111,7 +111,7 @@ export const getSupportedTranslationPairs = () => {
 export const isTranslationPairSupported = (fromLang, toLang) => {
   const pairKey = `${fromLang}-${toLang}`
   const pair = translationMappings.translationPairs[pairKey]
-  return pair && pair.enabled
+  return pair?.enabled
 }
 
 export default LANGUAGES

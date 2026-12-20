@@ -215,14 +215,7 @@
 
   .dark .hover\:bg-gray-50:hover {
     background-color: var(--muted) !important;
-  }
-
-  .dark .word-hover:hover {
-    background-color: var(--muted) !important;
-    box-shadow: 0 0 0 2px var(--ring) !important;
-  }
-
-  /* Word highlight readability (light highlight background needs dark text) */
+  }/* Word highlight readability (light highlight background needs dark text) */
   .dark .fluent-word-lightbg {
     color: var(--background) !important;
   }
@@ -265,21 +258,7 @@
   cursor: pointer;
   border: 2px solid white;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-}
-
-/* Hover effects for clickable words */
-.word-hover {
-  transition: all 0.2s ease;
-}
-
-.word-hover:hover {
-  background-color: #fff3e6;
-  text-decoration: underline;
-  border-radius: 4px;
-  padding: 2px 4px;
-}
-
-/* Custom animations for modals and transitions */
+}/* Custom animations for modals and transitions */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -395,19 +374,4 @@
   font-size: 1rem;
   line-height: 1.75;
   color: var(--foreground);
-}
-
-/* Better word click hover states */
-.word-hover {
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  cursor: pointer;
-  border-radius: 4px;
-  padding: 2px 4px;
-  margin: -2px -4px;
-}
-
-.word-hover:hover {
-  background-color: #FFF7ED;
-  box-shadow: 0 0 0 2px #FB923C;
-  transform: translateY(-1px);
 }

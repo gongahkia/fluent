@@ -1,4 +1,4 @@
-import React, { useEffect } from "react"
+import { useEffect } from "react"
 import { X } from "lucide-react"
 
 /**
@@ -25,7 +25,7 @@ const Toast = ({ message, icon, onClose, duration = 2000, actions = [] }) => {
           {Array.isArray(actions) && actions.length > 0 && (
             <div className="mt-2 flex items-center justify-end space-x-2">
               {actions.map((action) => (
-                <button
+                <button type="button"
                   key={action.label}
                   onClick={action.onClick}
                   className={
@@ -40,7 +40,7 @@ const Toast = ({ message, icon, onClose, duration = 2000, actions = [] }) => {
             </div>
           )}
         </div>
-        <button
+        <button type="button"
           onClick={onClose}
           className="text-gray-400 hover:text-white transition-colors"
           aria-label="Close"
