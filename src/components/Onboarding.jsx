@@ -1,5 +1,4 @@
-import subredditsConfig from "@config/subreddits.json";
-import { BookOpen, Check, ChevronDown, ChevronRight, ChevronUp, Lightbulb } from "lucide-react";
+import { Check, ChevronRight, Lightbulb } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FluentLogo } from "@/components/ui/FluentLogo";
@@ -9,9 +8,7 @@ import {
   TARGET_LANGUAGE_OPTIONS,
 } from "./Profile/LearningTab";
 
-const interestCategoriesData = subredditsConfig?.interestCategories || {};
-
-const TOTAL_STEPS = 3;
+const TOTAL_STEPS = 2;
 
 const Onboarding = ({ onComplete }) => {
   const [currentStep, setCurrentStep] = useState(1);
@@ -19,8 +16,6 @@ const Onboarding = ({ onComplete }) => {
   const [targetLanguage, setTargetLanguage] = useState(DEFAULT_TARGET_LANGUAGE);
   const [translationLevel, setTranslationLevel] = useState(1);
   const [currentCarouselIndex, setCurrentCarouselIndex] = useState(0);
-  const [selectedInterests, setSelectedInterests] = useState([]);
-  const [expandedCategories, setExpandedCategories] = useState([]);
 
   const japanesePostLevels = [
     {
@@ -100,7 +95,7 @@ const Onboarding = ({ onComplete }) => {
 
   const selectLevel = (level) => {
     setTranslationLevel(level);
-    handleNext();
+    handleNext(level); // pass level: state update isn't visible yet when this is the last step
   };
 
   const levelNames = [
@@ -114,22 +109,18 @@ const Onboarding = ({ onComplete }) => {
     return levelNames[level - 1] || "Beginner";
   };
 
-  const handleNext = () => {
+  const handleNext = (levelOverride) => {
+    const level = typeof levelOverride === "number" ? levelOverride : translationLevel;
     if (currentStep < TOTAL_STEPS) {
       setCurrentStep(currentStep + 1);
     } else {
       onComplete({
         nativeLanguages: nativeLanguage ? [nativeLanguage] : [],
         targetLanguage: targetLanguage || DEFAULT_TARGET_LANGUAGE,
-        level: translationLevel,
-        levelName: getLevelName(translationLevel),
-        interests: selectedInterests,
+        level,
+        levelName: getLevelName(level),
       });
     }
-  };
-
-  const getLanguageKey = (languageName) => {
-    return (languageName || "").toLowerCase();
   };
 
   return (
@@ -141,7 +132,7 @@ const Onboarding = ({ onComplete }) => {
           <div className="space-y-4">
             {/* Step Dots */}
             <div className="flex items-center justify-center space-x-3">
-              {[1, 2, 3].map((step) => (
+              {[1, 2].map((step) => (
                 <div key={step} className="flex items-center">
                   <div
                     className={`
@@ -180,7 +171,6 @@ const Onboarding = ({ onComplete }) => {
             <div className="flex items-center justify-between text-xs text-gray-500 px-1">
               <span className={currentStep === 1 ? 'text-orange-600 font-semibold' : ''}>Language</span>
               <span className={currentStep === 2 ? 'text-orange-600 font-semibold' : ''}>Level</span>
-              <span className={currentStep === 3 ? 'text-orange-600 font-semibold' : ''}>Interests</span>
             </div>
 
             {/* Progress Bar */}
@@ -424,135 +414,6 @@ const Onboarding = ({ onComplete }) => {
           </div>
         )}
 
-        {/* Step 3: Interest Selection */}
-        {currentStep === 3 && (
-          <div className="text-center">
-            <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <BookOpen className="w-8 h-8 text-orange-600" />
-            </div>
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Choose your interests
-            </h2>
-            <p className="text-gray-600 mb-8">
-              Select topics to personalize your experience
-            </p>
-
-            <div className="text-left mb-8 max-h-96 overflow-y-auto">
-              <div className="flex flex-wrap gap-2">
-                {/* Get interest categories based on target language */}
-                {(() => {
-                  const languageKey = getLanguageKey(targetLanguage || DEFAULT_TARGET_LANGUAGE) || "japanese";
-                  const categories = interestCategoriesData[languageKey] || [];
-
-                  // Flatten categories and their children into a single array for rendering
-                  const renderItems = [];
-                  categories.forEach((category) => {
-                    const isExpanded = expandedCategories.includes(category.name);
-                    const isSelected = selectedInterests.includes(category.name);
-                    const hasSubreddits = category.subreddits && category.subreddits.length > 1;
-
-                    // Add parent category
-                    renderItems.push({
-                      type: 'parent',
-                      category,
-                      isExpanded,
-                      isSelected,
-                      hasSubreddits
-                    });
-
-                    // Add children immediately after parent if expanded
-                    if (isExpanded && hasSubreddits) {
-                      category.subreddits.forEach((subreddit) => {
-                        renderItems.push({
-                          type: 'child',
-                          parentName: category.name,
-                          subreddit,
-                          subredditKey: `${category.name}/${subreddit}`
-                        });
-                      });
-                    }
-                  });
-
-                  return renderItems.map((item, _index) => {
-                    if (item.type === 'parent') {
-                      const { category, isExpanded, isSelected, hasSubreddits } = item;
-
-                      return (
-                        <button
-                          key={category.name}
-                          type="button"
-                          onClick={() => {
-                            // Toggle selection
-                            setSelectedInterests(prev =>
-                              prev.includes(category.name)
-                                ? prev.filter(i => i !== category.name)
-                                : [...prev, category.name]
-                            );
-                            // Toggle expansion if has multiple subreddits
-                            if (hasSubreddits) {
-                              setExpandedCategories(prev =>
-                                prev.includes(category.name)
-                                  ? prev.filter(c => c !== category.name)
-                                  : [...prev, category.name]
-                              );
-                            }
-                          }}
-                          className={`px-4 py-2 rounded-full text-sm font-medium transition-all inline-flex items-center gap-1.5 ${
-                            isSelected
-                              ? "bg-gray-900 text-white"
-                              : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                          }`}
-                        >
-                          <span>{category.name}</span>
-                          {hasSubreddits && (
-                            isExpanded ? (
-                              <ChevronUp className="w-3.5 h-3.5" />
-                            ) : (
-                              <ChevronDown className="w-3.5 h-3.5" />
-                            )
-                          )}
-                        </button>
-                      );
-                    } else {
-                      // Child subreddit
-                      const { subreddit, subredditKey } = item;
-                      const isSubSelected = selectedInterests.includes(subredditKey);
-
-                      return (
-                        <button
-                          key={subredditKey}
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedInterests(prev =>
-                              prev.includes(subredditKey)
-                                ? prev.filter(i => i !== subredditKey)
-                                : [...prev, subredditKey]
-                            );
-                          }}
-                          className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                            isSubSelected
-                              ? "bg-gray-900 text-white"
-                              : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                          }`}
-                        >
-                          r/{subreddit}
-                        </button>
-                      );
-                    }
-                  });
-                })()}
-              </div>
-            </div>
-
-            <Button
-              onClick={handleNext}
-              className="w-full bg-orange-600 hover:bg-orange-700"
-            >
-              Continue <ChevronRight className="w-4 h-4 ml-2" />
-            </Button>
-          </div>
-        )}
       </div>
     </div>
   );

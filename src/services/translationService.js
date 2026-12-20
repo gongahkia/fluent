@@ -30,8 +30,7 @@ import {
   tryMyMemory,
 } from "./translationProviders"
 
-const TRANSLATE_API_URL =
-  import.meta.env.VITE_TRANSLATE_API_URL || "/api/translate"
+const TRANSLATE_API_URL = import.meta.env.VITE_TRANSLATE_API_URL || "" // optional proxy; empty = call providers directly
 const TRANSLATION_CACHE_TTL_MS = Number.parseInt(
   import.meta.env.VITE_TRANSLATION_CACHE_TTL_MS || "600000",
   10
@@ -499,6 +498,7 @@ class TranslationService {
 
     const task = enqueueTranslationTask(async () => {
       try {
+        if (!TRANSLATE_API_URL) throw new Error("No translation proxy configured")
         const proxyResult = await withRetry(
           () => translateViaApiProxy(trimmed, fromLang, toLang, timeoutMs),
           { seed: requestKey }
@@ -509,14 +509,16 @@ class TranslationService {
       } catch {
         successSource = "fallback"
         successProvider = null
-        emitTranslationEvent({
-          state: "fallback",
-          source: "proxy",
-          provider: null,
-          fromLang,
-          toLang,
-          cacheHit: false,
-        })
+        if (TRANSLATE_API_URL) {
+          emitTranslationEvent({
+            state: "fallback",
+            source: "proxy",
+            provider: null,
+            fromLang,
+            toLang,
+            cacheHit: false,
+          })
+        }
         const result = await runFallbackProviders({
           providers,
           runProvider: async (provider) => {

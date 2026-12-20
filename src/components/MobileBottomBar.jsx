@@ -1,19 +1,12 @@
 import React from 'react'
-import { Home, BookOpen, Bookmark } from 'lucide-react'
+import { BookOpen, Settings } from 'lucide-react'
 
 /**
- * Instagram-style bottom navigation bar
- * Shows: Feed, Saved Words, Saved Posts
+ * Bottom navigation bar
+ * Shows: Saved Words, Settings
  */
-const MobileBottomBar = ({ currentView, onNavigate, isGuest }) => {
+const MobileBottomBar = ({ currentView, onNavigate, isGuest = false }) => {
   const navItems = [
-    {
-      id: 'feed',
-      label: 'Feed',
-      icon: Home,
-      activeColor: 'text-orange-600',
-      inactiveColor: 'text-gray-500'
-    },
     {
       id: 'dictionary',
       label: 'Saved Words',
@@ -22,9 +15,9 @@ const MobileBottomBar = ({ currentView, onNavigate, isGuest }) => {
       inactiveColor: 'text-gray-500'
     },
     {
-      id: 'savedposts',
-      label: 'Saved Posts',
-      icon: Bookmark,
+      id: 'settings',
+      label: 'Settings',
+      icon: Settings,
       activeColor: 'text-orange-600',
       inactiveColor: 'text-gray-500'
     }

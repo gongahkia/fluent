@@ -1,0 +1,87 @@
+# Fluent Roadmap
+
+## Vision
+A free, open-source browser extension for intermediate self-learners that turns the pages they already read in a target language into graded reading. Fluent tracks which words you know and shows English only for what is above your level, so the English shrinks as you learn. Everything runs on your device.
+
+## Decisions
+| Area | Decision |
+|---|---|
+| Main user | Intermediate self-learners |
+| First platform | Browser extension (Manifest V3), Chrome + Firefox |
+| Content | Whatever page the user is reading, processed on-device; Fluent stores and redistributes no third-party text |
+| Languages | Many, via language plugins; quality varies per language |
+| Data | Local only (IndexedDB) with JSON export/import; no accounts, no server |
+| Meanings & English support | Offline dictionary packs first; online sentence translation only if the user turns it on |
+| Review | Built-in spaced repetition and Anki export |
+| AI | None in v1 |
+| Existing React app | Becomes the extension's UI (popup, options, word list, review) |
+| License | None yet (see Open questions) |
+
+## Not in v1
+- Accounts, Firebase, cloud sync
+- Social features: comments, profiles, follows, notifications, user search
+- Scraped content cache (Reddit feed), admin server, serverless translate API
+- In-browser AI (`@mlc-ai/web-llm`)
+- Safari, mobile, standalone web app
+
+## Phase 0: Cleanup (done, not yet committed)
+Firebase was replaced by a local-storage adapter with the same API (`src/services/localDatabaseService.js`) so the dictionary and flashcards keep working; the feed and saved posts were removed; onboarding lost its subreddit step; Settings keeps Learning and Appearance only. Repo-wide lint errors predate this phase and remain.
+
+- Remove `admin/`, `api/`, `backend/` scraper and pruner, `cache/`, `public/cache/`, `scripts/sync-cache-to-public.mjs`
+- Remove Firebase (`src/lib/firebase.js`, `src/services/firebase/`, `authService.js`, `AuthContext.jsx`) and `encryptionService.js`
+- Remove social components: `EnhancedCommentSystem`, `Notifications`, `PublicProfile`, `UserSearch`, `Profile/ConnectedAccountsTab`, related services
+- Remove `commentAiService.js` and its dependencies (`@langchain/core`, `@xenova/transformers`, `@mlc-ai/web-llm`), plus `firebase`, the unused `react-simple-maps` and unused Radix packages
+- Rename package from `big-livepeek`; add `test` script (`node --test`); restore CI for tests and build (lint added once existing errors are fixed)
+- Write README and CONTRIBUTING; drop links to Trello and the private `fluent-prod` repo
+
+## Phase 1: Core engine (shared package, no browser-extension APIs)
+- **Language plugin interface**, one module per language:
+  - `segment(text)`: words via `Intl.Segmenter`; per-language overrides (e.g. kuromoji for Japanese readings)
+  - `lookup(word)`: offline dictionary pack
+  - `difficulty(text, knownWords)`: % known words plus word frequency; replaces `calculateEnglishDifficulty`
+  - `detect(text)`: character-range check, generalising `containsJapanese` using `config/translationMappings.json`
+- **Japanese plugin** ported first from existing code; a generic plugin covers any language `Intl.Segmenter` and Wiktionary support
+- **Word status model**: unknown, learning (1–4), known, ignored; drives everything else
+- **Mixing**: replace whole words or phrases above the learner's level with English; never split a word (fixes "It's snowing りましたね")
+- **Storage**: IndexedDB for words, statuses, saved sentences, review state, settings; JSON export/import
+- **Translation**: dictionary first; optional online sentence fallback reusing `translationProviders.js`, circuit breaker and cache (off by default, sends text off-device)
+
+## Phase 2: Extension MVP
+- Manifest V3 for Chrome and Firefox from one codebase
+- Content script: detect target-language text, segment, colour words by status, click for meaning, keyboard shortcuts to set status
+- English support toggle and level, driven by known words
+- "% known" badge for the current page
+- Popup and options page built from existing React components; per-site enable/disable
+- Permissions: request site access on demand where possible rather than all sites
+
+## Phase 3: Review and portability
+- Built-in spaced repetition (FSRS), cards made from the sentence each word was saved in
+- Anki export (`.apkg` or CSV)
+- Import word lists from Lute and LingQ (CSV)
+- Word and sentence audio via the browser's speech engine (`pronunciationService.js`)
+
+## Phase 4: Languages and community
+- Dictionary pack builder from Wiktionary data (kaikki.org) and JMdict; packs downloaded per language, cached locally
+- Per-language quality tiers (e.g. "full", "basic") shown in the language picker
+- CONTRIBUTING guide for adding a language plugin or dictionary pack
+- Suggested reading: per-language, per-level list of links (no copied text), edited by pull request
+
+## Later
+- Optional in-browser AI: grammar explanations, rewrite a passage at your level, cloze questions
+- Toucan-style mode: target-language words in English pages
+- Writing practice with grammar feedback; speaking practice via speech-to-text
+- Optional self-hostable sync
+- Safari, mobile (PWA)
+
+## Open questions
+- **License**: without one, the code is not legally open source (default copyright applies), so others can't reuse it. Needed before the first public release. Dictionary data (Wiktionary, JMdict) is CC-BY-SA and needs attribution whatever the code license.
+- **Name**: is "Fluent" free to use in the Chrome Web Store and Firefox Add-ons?
+- **Dictionary pack hosting**: GitHub releases vs a CDN; size limits per language
+- **Online fallback provider**: which free service, and how to warn users that page text leaves the device
+- **Store accounts**: who owns the Chrome Web Store and Firefox Add-ons developer accounts
+
+## Risks
+- Free online translation services have no uptime guarantee
+- Segmentation quality varies by language; unspaced scripts without a dedicated tokenizer may read poorly
+- Extension stores review broad site permissions closely
+- Wiktionary coverage is thin for some languages

@@ -1,94 +1,33 @@
 import {
   ArrowLeft,
-  Bell,
   Check,
   Globe,
-  LogOut,
   Moon,
-  Shield,
   Sun,
-  User,
 } from "lucide-react"
-import React, { useEffect, useState } from "react"
+import React, { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { FluentLogo } from "@/components/ui/FluentLogo"
 import { useAuth } from "@/contexts/AuthContext"
-import { signOutUser } from "@/services/authService"
-import {
-  decryptCredentials,
-  encryptCredentials,
-} from "@/services/encryptionService"
-import {
-  getUserCredentials,
-  updateUserCredentials,
-  updateUserProfile,
-} from "@/services/firebaseDatabaseService"
+import { updateUserProfile } from "@/services/localDatabaseService"
 import LearningTab from "./Profile/LearningTab"
 
-const Settings = ({ userProfile, onProfileUpdate, onBack, onLogout }) => {
+const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
   const { currentUser } = useAuth()
   // FIXED: Add active tab state for tab navigation
-  const [activeTab, setActiveTab] = useState("account")
+  const [activeTab, setActiveTab] = useState("learning")
   const [formData, setFormData] = useState({
-    name: userProfile?.name || "",
-    email: userProfile?.email || "",
-    bio: userProfile?.bio || "",
     nativeLanguage: userProfile?.nativeLanguages?.[0] || "English",
     targetLanguage: userProfile?.targetLanguage || "Japanese",
     learningLevel: userProfile?.level || "3",
-    location: userProfile?.location || "",
-    website: userProfile?.website || "",
-    profilePictureUrl: userProfile?.profilePictureUrl || "",
-    bannerImage: userProfile?.bannerImage || "",
-    selectedTags: userProfile?.selectedTags || [],
-    // Privacy settings
-    profileVisibility:
-      userProfile?.settings?.privacy?.profileVisibility || "public",
-    // Notification settings
-    emailNotifications: userProfile?.settings?.notifications?.email ?? true,
-    pushNotifications: userProfile?.settings?.notifications?.push ?? true,
-    commentNotifications:
-      userProfile?.settings?.notifications?.comments ?? true,
     // Appearance settings
     theme: userProfile?.settings?.appearance?.theme || "light",
     // Learning settings
     intermediateMode: userProfile?.settings?.learning?.intermediateMode ?? true,
-    // API keys
-    redditApiKey: "",
-    geminiApiKey: "",
   })
 
   const [isLoading, setIsLoading] = useState(false)
   const [showSuccessPopup, setShowSuccessPopup] = useState(false)
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
-
-  // Load encrypted API credentials from Firebase on mount
-  useEffect(() => {
-    const loadCredentials = async () => {
-      if (!currentUser) return
-
-      try {
-        const result = await getUserCredentials(currentUser.id)
-
-        if (result.success && result.data) {
-          const decrypted = await decryptCredentials(
-            result.data,
-            currentUser.id
-          )
-
-          setFormData((prev) => ({
-            ...prev,
-            redditApiKey: decrypted.redditApiKey || "",
-            geminiApiKey: decrypted.geminiApiKey || "",
-          }))
-        }
-      } catch (error) {
-        console.error("Error loading credentials:", error)
-      }
-    }
-
-    loadCredentials()
-  }, [currentUser])
 
   const handleInputChange = (e) => {
     const { name, value, type, checked } = e.target
@@ -125,38 +64,11 @@ const Settings = ({ userProfile, onProfileUpdate, onBack, onLogout }) => {
     try {
       const enforcedTargetLanguage = "Japanese"
 
-      const credentials = {
-        redditApiKey: formData.redditApiKey,
-        geminiApiKey: formData.geminiApiKey,
-      }
-
-      const encryptedCreds = await encryptCredentials(
-        credentials,
-        currentUser.id
-      )
-      await updateUserCredentials(currentUser.id, encryptedCreds)
-
       const profileUpdates = {
-        name: formData.name,
-        email: formData.email,
-        bio: formData.bio,
         nativeLanguage: formData.nativeLanguage,
         targetLanguage: enforcedTargetLanguage,
         level: parseInt(formData.learningLevel),
-        location: formData.location,
-        website: formData.website,
-        profilePictureUrl: formData.profilePictureUrl,
-        bannerImage: formData.bannerImage,
-        selectedTags: formData.selectedTags,
         settings: {
-          notifications: {
-            email: formData.emailNotifications,
-            push: formData.pushNotifications,
-            comments: formData.commentNotifications,
-          },
-          privacy: {
-            profileVisibility: formData.profileVisibility,
-          },
           appearance: {
             theme: formData.theme,
           },
@@ -166,11 +78,9 @@ const Settings = ({ userProfile, onProfileUpdate, onBack, onLogout }) => {
         },
       }
 
-      await updateUserProfile(currentUser.id, profileUpdates)
-      onProfileUpdate({
-        ...formData,
-        targetLanguage: enforcedTargetLanguage,
-      })
+      const result = await updateUserProfile(currentUser.id, profileUpdates)
+      if (!result.success) throw new Error(result.error)
+      onProfileUpdate(profileUpdates)
 
       setIsLoading(false)
       setShowSuccessPopup(true)
@@ -184,78 +94,7 @@ const Settings = ({ userProfile, onProfileUpdate, onBack, onLogout }) => {
     }
   }
 
-  const handleLogoutClick = () => {
-    setShowLogoutConfirm(true)
-  }
-
-  const confirmLogout = async () => {
-    setShowLogoutConfirm(false)
-    await signOutUser()
-    if (onLogout) onLogout()
-  }
-
   const settingsSections = [
-    {
-      id: "account",
-      title: "Account",
-      icon: User,
-      items: [
-        {
-          label: "Name",
-          type: "input",
-          name: "name",
-          value: formData.name,
-          placeholder: "Your name",
-        },
-        {
-          label: "Email",
-          type: "input",
-          name: "email",
-          value: formData.email,
-          placeholder: "your@email.com",
-          disabled: true,
-          help: "Email cannot be changed",
-        },
-        {
-          label: "Bio",
-          type: "textarea",
-          name: "bio",
-          value: formData.bio,
-          placeholder:
-            "Tell others about yourself and your language learning journey...",
-        },
-        {
-          label: "Location",
-          type: "input",
-          name: "location",
-          value: formData.location,
-          placeholder: "e.g. New York, USA",
-        },
-        {
-          label: "Website",
-          type: "input",
-          name: "website",
-          value: formData.website,
-          placeholder: "https://yourwebsite.com",
-        },
-        {
-          label: "Profile Picture URL",
-          type: "input",
-          name: "profilePictureUrl",
-          value: formData.profilePictureUrl,
-          placeholder: "https://example.com/profile.jpg",
-          help: "Enter a URL for your profile picture",
-        },
-        {
-          label: "Banner Image URL",
-          type: "input",
-          name: "bannerImage",
-          value: formData.bannerImage,
-          placeholder: "https://example.com/banner.jpg",
-          help: "Enter a URL for your profile banner image",
-        },
-      ],
-    },
     {
       id: "learning",
       title: "Learning Preferences",
@@ -267,59 +106,6 @@ const Settings = ({ userProfile, onProfileUpdate, onBack, onLogout }) => {
           showIntermediateModeToggle
         />
       ),
-    },
-    {
-      id: "notifications",
-      title: "Notifications",
-      icon: Bell,
-      items: [
-        {
-          label: "Email Notifications",
-          type: "checkbox",
-          name: "emailNotifications",
-          checked: formData.emailNotifications,
-          help: "Receive email updates about your learning progress",
-        },
-        {
-          label: "Push Notifications",
-          type: "checkbox",
-          name: "pushNotifications",
-          checked: formData.pushNotifications,
-          help: "Get notified about daily goals and streaks",
-        },
-        {
-          label: "Comment Notifications",
-          type: "checkbox",
-          name: "commentNotifications",
-          checked: formData.commentNotifications,
-          help: "Notifications when someone replies to your comments",
-        },
-      ],
-    },
-    {
-      id: "privacy",
-      title: "Privacy & Security",
-      icon: Shield,
-      items: [
-        {
-          label: "Profile Visibility",
-          type: "select",
-          name: "profileVisibility",
-          value: formData.profileVisibility,
-          options: [
-            { value: "public", label: "Public - Anyone can see your profile" },
-            {
-              value: "friends",
-              label: "Friends Only - Only friends can see your profile",
-            },
-            {
-              value: "private",
-              label: "Private - Only you can see your profile",
-            },
-          ],
-          help: "Control who can see your profile",
-        },
-      ],
     },
     {
       id: "appearance",
@@ -509,18 +295,6 @@ const Settings = ({ userProfile, onProfileUpdate, onBack, onLogout }) => {
               )
             })}
 
-          {/* Logout Section */}
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-            <div className="p-6">
-              <button
-                onClick={handleLogoutClick}
-                className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-red-50 text-red-700 rounded-lg hover:bg-red-100 transition-all duration-300 font-medium"
-              >
-                <LogOut className="w-5 h-5" />
-                <span>Log Out</span>
-              </button>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -541,31 +315,6 @@ const Settings = ({ userProfile, onProfileUpdate, onBack, onLogout }) => {
         </div>
       )}
 
-      {/* Logout Confirmation */}
-      {showLogoutConfirm && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-fadeIn">
-          <div className="bg-white rounded-lg p-6 max-w-sm w-full mx-4 animate-scaleIn">
-            <h3 className="text-lg font-bold text-gray-900 mb-2">Log Out?</h3>
-            <p className="text-gray-600 mb-6">
-              Are you sure you want to log out of your account?
-            </p>
-            <div className="flex space-x-3">
-              <button
-                onClick={() => setShowLogoutConfirm(false)}
-                className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-all duration-300 font-medium"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmLogout}
-                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-all duration-300 font-medium"
-              >
-                Log Out
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

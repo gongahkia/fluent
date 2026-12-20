@@ -16,7 +16,7 @@ import {
   getFlashcardProgress,
   migrateFlashcardData,
   saveFlashcardProgress,
-} from "@/services/firebaseDatabaseService"
+} from "@/services/localDatabaseService"
 import { PronunciationButton } from "./ui/PronunciationButton"
 
 const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {

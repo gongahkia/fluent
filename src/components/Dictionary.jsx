@@ -415,7 +415,7 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                 Start Building Your Vocabulary
               </h3>
               <p className="text-gray-600 mb-4">
-                Click on words in the Learning Feed to save them
+                Words you save while reading will appear here
               </p>
               <p className="text-sm text-gray-500">
                 Saved words will appear here for easy review and practice
