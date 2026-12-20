@@ -1,5 +1,6 @@
 // loads the built Chrome extension (FLUENT_E2E=1 build pre-grants localhost) and drives a local Japanese page
 import { chromium, expect, test } from "@playwright/test"
+import { execFileSync } from "node:child_process"
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
 import { unzipSync } from "fflate"
 import initSqlJs from "sql.js"
@@ -188,4 +189,38 @@ test("flashcards use FSRS sentence cards; Anki export; Lute import; audio contro
   await expect(card.getByRole("button", { name: "Play word (p)" })).toHaveCount(1)
   await expect(card.getByRole("button", { name: "Play sentence" })).toHaveCount(1)
   await expect(card.locator(".sentence")).toContainText("今日は雪がふりましたね。")
+})
+
+test("installed dictionary pack answers lookups offline and turns online lookup off", async () => {
+  const pack = join(profileDir, "ja-sample.fluentdict.gz") // built from the JMdict fixture with the real builder
+  execFileSync(process.execPath, ["tools/build-pack.mjs", "jmdict", "tools/__tests__/fixtures/JMdict_sample.xml", "-o", pack])
+  const options = await context.newPage()
+  await options.goto(`chrome-extension://${extensionId}/options.html`)
+  await options.getByRole("banner").getByRole("button", { name: "Settings" }).click()
+  await options.getByRole("button", { name: "Dictionaries" }).click()
+  const tab = options.getByTestId("dictionaries")
+  await tab.locator('input[aria-label="Dictionary pack file"]').setInputFiles(pack)
+  await expect(tab.locator("output")).toContainText("Installed JMdict for Japanese: 5 entries.")
+  await expect(tab).toContainText("Electronic Dictionary Research and Development Group")
+
+  const ext = await extensionPage()
+  const settings = await message(ext, "fluent:settings", {})
+  expect(settings.data.online).toBe(false) // "auto": a pack is installed for Japanese
+  expect(settings.data.pack.source).toBe("JMdict")
+  await ext.locator("details.reading summary").click() // suggested reading near level 2 (config/reading.json)
+  await expect(ext.locator("details.reading li a").first()).toHaveText("NHK News Web Easy")
+
+  const page = await context.newPage()
+  await page.goto(`${origin}/`)
+  await page.locator('#p1 .fluent-w[data-lemma="ふる"]').click({ timeout: 30_000 })
+  const card = page.locator("fluent-word-card .card")
+  await expect(card.locator(".meaning")).toHaveText("to fall (of rain, snow, etc.); to come down & settle")
+  await expect(card).toContainText("JMdict")
+  await page.keyboard.press("Escape")
+  await page.locator('#p1 .fluent-w[data-lemma="今日"]').click()
+  await expect(card.locator(".meaning")).toHaveText("Not in your dictionary pack; online lookup is off.")
+
+  await tab.getByRole("button", { name: "Remove JMdict pack" }).click()
+  await expect(tab).toContainText("No dictionary packs installed.")
+  expect((await message(ext, "fluent:settings", {})).data.online).toBe(true)
 })

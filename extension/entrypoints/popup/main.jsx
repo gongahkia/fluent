@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client"
 import { browser } from "wxt/browser"
 import { MSG, send } from "../../lib/messages"
 import { originPattern, siteOrigin } from "../../lib/sites"
+import reading from "@config/reading.json"
+import { suggestReading } from "@/engine/reading.js"
 import "./style.css"
 
 const BAND_LABEL = { easy: "Easy", comfortable: "Comfortable", challenging: "Challenging", hard: "Hard" }
@@ -13,6 +15,21 @@ function Switch({ checked, onChange, disabled, label }) {
       <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} aria-label={label} />
       <span />
     </label>
+  )
+}
+
+// a few links near the learner's level (config/reading.json); links only, nothing fetched
+function Reading() {
+  const [items, setItems] = useState([])
+  useEffect(() => {
+    send(MSG.SETTINGS).then((s) => setItems(suggestReading(reading[s.language], s.level))).catch(() => setItems([]))
+  }, [])
+  if (!items.length) return null
+  return (
+    <details className="reading">
+      <summary>Something to read</summary>
+      <ul>{items.map((r) => <li key={r.url}><a href={r.url} target="_blank" rel="noreferrer">{r.title}</a><small>{r.description}</small></li>)}</ul>
+    </details>
   )
 }
 
@@ -116,6 +133,7 @@ function Popup() {
         </>
       )}
       {error && <div className="error">{error}</div>}
+      <Reading />
       <button type="button" className="link" onClick={() => browser.runtime.openOptionsPage()}>Saved words &amp; flashcards</button>
     </div>
   )

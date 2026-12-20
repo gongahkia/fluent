@@ -67,6 +67,8 @@ Firebase was replaced by a local-storage adapter with the same API (`src/service
 - Word and sentence audio via the browser's speech engine (`pronunciationService.js`)
 
 ## Phase 4: Languages and community
+**Status: done, not yet committed.** Spanish, French, German, Chinese and Korean added at the basic tier (Japanese is full); tiers shown in the language pickers. `tools/build-pack.mjs` builds JSON Lines packs from JMdict and kaikki.org; checked on the real files (JMdict → 467k lemmas, 12.6 MB; Spanish → 767k lemmas, 6.8 MB). Packs are installed by hand (no hosting), stored in IndexedDB and used for lookups; in Chromium the Japanese pack installed in 26 s and Spanish in 60 s, lookups took 6–33 ms, and both packs used ~110 MB. Online lookup is automatic: off when a pack is installed. Suggested reading lives in `config/reading.json` and shows in the popup. Not verified: French, German, Chinese and Korean on real pages, and pack install in Firefox.
+
 - Dictionary pack builder from Wiktionary data (kaikki.org) and JMdict; packs downloaded per language, cached locally
 - Per-language quality tiers (e.g. "full", "basic") shown in the language picker
 - CONTRIBUTING guide for adding a language plugin or dictionary pack
@@ -82,7 +84,7 @@ Firebase was replaced by a local-storage adapter with the same API (`src/service
 ## Open questions
 - **License**: without one, the code is not legally open source (default copyright applies), so others can't reuse it. Needed before the first public release. Dictionary data (Wiktionary, JMdict) is CC-BY-SA and needs attribution whatever the code license.
 - **Name**: is "Fluent" free to use in the Chrome Web Store and Firefox Add-ons?
-- **Dictionary pack hosting**: GitHub releases vs a CDN; size limits per language
+- **Dictionary pack hosting**: packs are install-by-file for now; hosting them (GitHub releases or a CDN) would need attribution pages and size limits per language
 - **Online fallback provider**: which free service, and how to warn users that page text leaves the device
 - **Store accounts**: who owns the Chrome Web Store and Firefox Add-ons developer accounts
 - **Firefox add-on ID**: the build uses the placeholder `fluent-reader@example.org`; choose a real one before publishing

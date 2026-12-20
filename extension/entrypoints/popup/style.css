@@ -20,3 +20,9 @@ button.link { margin-top: 10px; width: 100%; padding: 8px; border: 1px solid #d1
 .switch input:checked + span { background: #ea580c; }
 .switch input:checked + span::before { transform: translateX(18px); }
 .switch input:disabled + span { opacity: .5; cursor: default; }
+.reading { margin-top: 10px; border-top: 1px solid #f3f4f6; padding-top: 8px; }
+.reading summary { cursor: pointer; font-size: 13px; color: #374151; }
+.reading ul { list-style: none; padding: 0; margin: 6px 0 0; }
+.reading li { margin-bottom: 6px; }
+.reading a { color: #c2410c; font-size: 13px; }
+.reading small { display: block; color: #6b7280; font-size: 11px; }

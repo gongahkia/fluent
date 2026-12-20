@@ -254,7 +254,10 @@ const Onboarding = ({ onComplete }) => {
                           : "border-gray-200 hover:border-gray-300"
                       }`}
                     >
-                      <span>{opt.value}</span>
+                      <span className="flex flex-col items-start" title={opt.tierDescription}>
+                        <span>{opt.value}</span>
+                        {opt.tier && <span className="text-xs text-gray-500">{opt.tier} support</span>}
+                      </span>
                       {isSelected && !isDisabled && (
                         <span className="w-6 h-6 bg-orange-600 rounded-full flex items-center justify-center">
                           <Check className="w-4 h-4 text-white" />

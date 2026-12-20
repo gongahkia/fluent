@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  BookOpen,
   Check,
   Database,
   Globe,
@@ -12,6 +13,7 @@ import { FluentLogo } from "@/components/ui/FluentLogo"
 import { useAuth } from "@/contexts/AuthContext"
 import { updateUserProfile } from "@/services/localDatabaseService"
 import DataTab from "./Profile/DataTab"
+import DictionariesTab from "./Profile/DictionariesTab"
 import LearningTab from "./Profile/LearningTab"
 
 const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
@@ -26,6 +28,7 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
     theme: userProfile?.settings?.appearance?.theme || "light",
     // Learning settings
     intermediateMode: userProfile?.settings?.learning?.intermediateMode ?? true,
+    onlineLookup: userProfile?.settings?.learning?.onlineLookup ?? "auto", // see onlineAllowed() in src/engine/lookup.js
   })
 
   const [isLoading, setIsLoading] = useState(false)
@@ -64,18 +67,19 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
     setIsLoading(true)
 
     try {
-      const enforcedTargetLanguage = "Japanese"
 
       const profileUpdates = {
         nativeLanguage: formData.nativeLanguage,
-        targetLanguage: enforcedTargetLanguage,
+        targetLanguage: formData.targetLanguage,
         level: parseInt(formData.learningLevel),
         settings: {
           appearance: {
             theme: formData.theme,
           },
           learning: {
+            ...userProfile?.settings?.learning, // keep learning settings this form doesn't show
             intermediateMode: Boolean(formData.intermediateMode),
+            onlineLookup: formData.onlineLookup,
           },
         },
       }
@@ -126,6 +130,12 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
           ],
         },
       ],
+    },
+    {
+      id: "dictionaries",
+      title: "Dictionaries",
+      icon: BookOpen,
+      component: <DictionariesTab formData={formData} handleInputChange={handleInputChange} />,
     },
     {
       id: "data",

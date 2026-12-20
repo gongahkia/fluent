@@ -1,3 +1,5 @@
+import { LANGUAGES, TIERS, tierLabel } from "@config/languages"
+
 export const NATIVE_LANGUAGE_OPTIONS = [
   { value: "English", disabled: false },
   { value: "Chinese", disabled: true },
@@ -5,12 +7,11 @@ export const NATIVE_LANGUAGE_OPTIONS = [
   { value: "Japanese", disabled: true },
 ]
 
-export const TARGET_LANGUAGE_OPTIONS = [
-  { value: "English", disabled: true },
-  { value: "Chinese", disabled: true },
-  { value: "Bahasa Indonesia", disabled: true },
-  { value: "Japanese", disabled: false },
-]
+// every configured language except English (the native language for now), with its quality tier
+export const TARGET_LANGUAGE_OPTIONS = Object.values(LANGUAGES)
+  .filter((l) => l.id !== "en")
+  .map((l) => ({ value: l.name, disabled: false, tier: tierLabel(l), tierDescription: TIERS[l.tier]?.description || "" }))
+  .sort((a, b) => (a.tier === b.tier ? a.value.localeCompare(b.value) : a.tier === "Full" ? -1 : 1))
 
 const LearningTab = ({ formData, handleInputChange, showIntermediateModeToggle = false }) => {
   return (
@@ -46,8 +47,8 @@ const LearningTab = ({ formData, handleInputChange, showIntermediateModeToggle =
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-400 focus:border-transparent"
               >
                 {TARGET_LANGUAGE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value} disabled={opt.disabled}>
-                    {opt.value}
+                  <option key={opt.value} value={opt.value} disabled={opt.disabled} title={opt.tierDescription}>
+                    {opt.value} ({opt.tier})
                   </option>
                 ))}
               </select>

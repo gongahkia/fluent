@@ -19,6 +19,7 @@ Object.entries(translationMappings.languages).forEach(([code, langData]) => {
     nativeName: langData.nativeName,
     flag: langData.flag,
     enabled: true,
+    tier: langData.tier || 'basic', // full: dedicated tokenizer; basic: Intl.Segmenter only
     writingSystem: langData.writingSystem || {
       hasScript: false,
       scriptName: '',
@@ -114,3 +115,7 @@ export const isTranslationPairSupported = (fromLang, toLang) => {
 }
 
 export default LANGUAGES
+
+// tier label shown in language pickers
+export const TIERS = translationMappings.tiers || {}
+export const tierLabel = (lang) => TIERS[lang?.tier]?.label || ''

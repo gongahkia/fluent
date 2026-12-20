@@ -119,3 +119,11 @@ export const importWordList = async (items, { languageCode, languageName, fields
   if (result.success) await notifyDictionary()
   return result
 }
+
+// dictionary packs: stream a pack file into IndexedDB; onProgress gets { entries }
+export const listDictionaryPacks = () => wrap((s) => s.listPacks())
+export const removeDictionaryPack = (language) => wrap((s) => s.removePack(language))
+export const installDictionaryPack = (stream, onProgress) => wrap(async (s) => {
+  const { readPackStream } = await import("@/engine/dictionaryPack.js")
+  return s.installPack((handlers) => readPackStream(stream, handlers), onProgress)
+})

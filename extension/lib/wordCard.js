@@ -76,9 +76,11 @@ export function createWordCard({ onStatus, onSave, onClose, onSpeak, canSpeak = 
     if (lemma && lemma !== text) card.append(el("div", "lemma", `Dictionary form: ${lemma}`))
     const meaning = loading ? el("div", "meaning muted", "Looking up…")
       : lookup?.glosses?.length ? el("div", "meaning", lookup.glosses.slice(0, 3).join("; "))
-      : el("div", "meaning muted", online ? "No meaning found." : "No offline dictionary yet; online lookup is off.")
+      : el("div", "meaning muted", online ? "No meaning found." : current.hasPack ? "Not in your dictionary pack; online lookup is off." : "No dictionary pack for this language; online lookup is off.")
     card.append(meaning)
+    if (lookup?.formNote) card.append(el("div", "lemma", lookup.formNote)) // e.g. "preterite of comer"
     if (lookup?.source === "online") card.append(el("div", "source", "Machine translation"))
+    if (lookup?.source === "dictionary" && lookup.pack) card.append(el("div", "source", lookup.pack))
     if (sentence) {
       const line = el("div", "sentence")
       line.append(playButton(sentence, "Play sentence"), el("span", null, sentence))

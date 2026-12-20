@@ -196,7 +196,7 @@ async function start() {
       send(MSG.LOOKUP, { language, token: { text: state.text, lemma, reading: state.reading } }).catch(() => null),
       send(MSG.SETTINGS).catch(() => settings),
     ])
-    if (card.state?.lemma === lemma) card.update({ lookup: result, loading: false, online: s.online, reading: state.reading || result?.reading || null })
+    if (card.state?.lemma === lemma) card.update({ lookup: result, loading: false, online: s.online, hasPack: Boolean(s.pack), reading: state.reading || result?.reading || null })
   }
 
   async function saveWord(state) {

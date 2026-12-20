@@ -2,7 +2,7 @@
 import { isValidStatus, wordKey } from "./status.js"
 
 export const DB_NAME = "fluent"
-export const DB_VERSION = 1
+export const DB_VERSION = 2 // 2: dictionary packs
 export const EXPORT_FORMAT = "fluent-export"
 export const EXPORT_VERSION = 1
 const LEGACY_KEYS = { profile: "fluent:profile", dictionary: "fluent:dictionary", flashcards: "fluent:flashcards" } // Phase 0 localStorage layout
@@ -27,7 +27,7 @@ function readLegacy(localStorageRef) {
   return legacy.profile || legacy.dictionary || legacy.flashcards ? legacy : null
 }
 
-export async function openStorage({ indexedDB = globalThis.indexedDB, name = DB_NAME, localStorage = globalThis.localStorage } = {}) {
+export async function openStorage({ indexedDB = globalThis.indexedDB, IDBKeyRange = globalThis.IDBKeyRange, name = DB_NAME, localStorage = globalThis.localStorage } = {}) {
   if (!indexedDB) throw new Error("IndexedDB is not available")
   let created = false
   const open = indexedDB.open(name, DB_VERSION)
@@ -39,6 +39,10 @@ export async function openStorage({ indexedDB = globalThis.indexedDB, name = DB_
       db.createObjectStore("dictionary", { keyPath: "id" }).createIndex("language", "language")
       db.createObjectStore("flashcards")
       db.createObjectStore("wordStatus", { keyPath: "key" }).createIndex("language", "language")
+    }
+    if (e.oldVersion < 2) {
+      db.createObjectStore("packs", { keyPath: "language" }) // one installed pack per language: header + install time
+      db.createObjectStore("packEntries", { keyPath: "key" }) // `${language}:${lemma}` → senses; not part of backups (re-importable)
     }
   }
   const db = await req(open)
@@ -87,6 +91,40 @@ export async function openStorage({ indexedDB = globalThis.indexedDB, name = DB_
     async statusMap(language) {
       const rows = await getAll("wordStatus", "language", language)
       return new Map(rows.map((r) => [r.lemma, r.status]))
+    },
+
+    // dictionary packs
+    getPack: (language) => run(["packs"], "readonly", (tx) => req(tx.objectStore("packs").get(language))).then((p) => p ?? null),
+    listPacks: () => getAll("packs"),
+    packEntry: (language, lemma) => run(["packEntries"], "readonly", (tx) => req(tx.objectStore("packEntries").get(`${language}:${String(lemma).trim().toLowerCase()}`))).then((r) => r?.senses ?? null),
+    async removePack(language) {
+      await run(["packs", "packEntries"], "readwrite", (tx) => {
+        tx.objectStore("packs").delete(language)
+        tx.objectStore("packEntries").delete(IDBKeyRange.bound(`${language}:`, `${language}:\uffff`)) // every entry of that language
+      })
+    },
+    // read({ onHeader, onBatch }) feeds the header, then batches of { lemma, senses } (see readPackStream);
+    // the pack record is written last, so a half-finished install is never used for lookups
+    async installPack(read, onProgress) {
+      let header = null
+      let entries = 0
+      await read({
+        onHeader: async (h) => { header = h; await api.removePack(h.language) },
+        onBatch: async (batch) => {
+          if (!header) throw new Error("Pack entries before header")
+          await run(["packEntries"], "readwrite", (tx) => {
+            const store = tx.objectStore("packEntries")
+            for (const { lemma, senses } of batch) store.put({ key: `${header.language}:${lemma}`, senses })
+          })
+          entries += batch.length
+          onProgress?.({ entries })
+        },
+      })
+      if (!header) throw new Error("Pack file has no header")
+      const { entries: _declared, ...meta } = header
+      const record = { ...meta, entries, installedAt: nowIso() }
+      await run(["packs"], "readwrite", (tx) => { tx.objectStore("packs").put(record) })
+      return record
     },
 
     async exportAll() {

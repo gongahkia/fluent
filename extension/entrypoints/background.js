@@ -4,7 +4,7 @@ import { getTokenizer } from "kuromojin"
 import { browser } from "wxt/browser"
 import { defineBackground } from "wxt/utils/define-background"
 import { createJapanesePlugin } from "@/engine/languages/ja.js"
-import { lookupWord } from "@/engine/lookup.js"
+import { lookupWord, onlineAllowed } from "@/engine/lookup.js"
 import { createRegistry } from "@/engine/registry.js"
 import { STATUS, isValidStatus } from "@/engine/status.js"
 import { openStorage } from "@/engine/storage.js"
@@ -54,7 +54,8 @@ export default defineBackground(() => {
     const profile = await (await storage()).getProfile()
     const languageName = profile?.targetLanguage || "Japanese"
     const language = Object.entries(mappings.languages).find(([, l]) => l.name === languageName)?.[0] || "ja"
-    return { language, languageName, online: profile?.settings?.learning?.onlineLookup ?? true } // online on until offline packs ship (Phase 4)
+    const pack = await (await storage()).getPack(language)
+    return { language, languageName, level: profile?.level ?? 3, pack: pack ? { source: pack.source, entries: pack.entries } : null, online: onlineAllowed(profile?.settings?.learning?.onlineLookup, Boolean(pack)) }
   }
 
   // keep registered content scripts equal to the enabled sites we still have permission for
@@ -94,7 +95,10 @@ export default defineBackground(() => {
 
     [MSG.LOOKUP]: async ({ language, token }) => {
       const { online } = await settings()
-      return lookupWord(token, { packs: [], online, translate, fromLang: language, toLang: "en" })
+      const s = await storage()
+      const pack = await s.getPack(language)
+      const packs = pack ? [{ source: pack.source, lookup: (lemma) => s.packEntry(language, lemma) }] : []
+      return lookupWord(token, { packs, online, translate, fromLang: language, toLang: "en" })
     },
 
     // saved in the web app's dictionary shape so Saved Words and flashcards show it

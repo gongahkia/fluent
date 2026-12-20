@@ -68,3 +68,22 @@ test("first open moves Phase 0 localStorage data into IndexedDB", async () => {
   assert.deepEqual(await s.getFlashcards(), { w1: { interval: 1 } })
   assert.deepEqual(ls.keys(), ["fluent:theme"], "legacy keys removed, unrelated keys kept")
 })
+
+test("dictionary packs: install, look up, replace, remove; never in backups", async () => {
+  const { IDBKeyRange } = await import("fake-indexeddb")
+  const s = await openStorage({ indexedDB: new IDBFactory(), IDBKeyRange, localStorage: memoryLocalStorage() })
+  const header = { language: "es", source: "Test", license: "CC0", attribution: "me" }
+  const feed = (entries) => async ({ onHeader, onBatch }) => { await onHeader({ ...header, entries: 99 }); await onBatch(entries.slice(0, 1)); await onBatch(entries.slice(1)) }
+  const rec = await s.installPack(feed([{ lemma: "comer", senses: [{ glosses: ["to eat"] }] }, { lemma: "comió", senses: [{ glosses: ["preterite of comer"], base: "comer" }] }]))
+  assert.equal(rec.entries, 2)
+  assert.deepEqual(await s.packEntry("es", "Comió"), [{ glosses: ["preterite of comer"], base: "comer" }])
+  assert.equal(await s.packEntry("ja", "comer"), null)
+  await s.installPack(feed([{ lemma: "casa", senses: [{ glosses: ["house"] }] }]))
+  assert.equal(await s.packEntry("es", "comer"), null, "re-installing replaces the old entries")
+  assert.equal((await s.listPacks()).length, 1)
+  const backup = await s.exportAll()
+  assert.equal("packs" in backup || "packEntries" in backup, false)
+  await s.removePack("es")
+  assert.equal(await s.getPack("es"), null)
+  assert.equal(await s.packEntry("es", "casa"), null)
+})

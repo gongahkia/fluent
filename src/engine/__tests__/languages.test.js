@@ -10,7 +10,7 @@ const ja = registry.get("ja")
 const words = (tokens) => tokens.filter((t) => t.isWord)
 
 test("registry builds a plugin per configured language", () => {
-  assert.deepEqual(registry.list().map((p) => p.code).sort(), ["en", "ja"])
+  assert.deepEqual(registry.list().map((p) => p.code).sort(), ["de", "en", "es", "fr", "ja", "ko", "zh"])
   assert.equal(ja.tier, "full")
   assert.equal(registry.get("en").tier, "basic")
   assert.throws(() => registry.get("xx"), /No language plugin/)
@@ -18,8 +18,10 @@ test("registry builds a plugin per configured language", () => {
 
 test("registry detects language by script ranges from config", () => {
   assert.equal(registry.detect("雪ふりましたね"), "ja")
-  assert.equal(registry.detect("hello world"), "en")
+  assert.equal(registry.detect("hello world", ["en", "ja"]), "en")
   assert.equal(registry.detect("hello world", ["ja"]), null)
+  assert.equal(registry.detect("我们今天去学校", ["ja", "zh", "ko"]), "ja", "Han alone can't tell Chinese from Japanese; ja is listed first")
+  assert.equal(registry.detect("오늘은 눈이 왔어요", ["ja", "zh", "ko"]), "ko")
 })
 
 test("Japanese groups verb endings into one word (no split verbs)", async () => {
@@ -51,4 +53,14 @@ test("generic plugin segments spaced languages and skips numbers", async () => {
   assert.deepEqual(words(tokens).map((t) => t.lemma), ["dónde", "está", "la", "biblioteca", "tengo", "libros"])
   assert.equal(tokens.map((t) => t.text).join(""), "¿Dónde está la biblioteca? Tengo 3 libros.")
   assert.equal(es.detect("hola"), null)
+})
+
+test("basic-tier languages split words with Intl.Segmenter", async () => {
+  const es = registry.get("es")
+  assert.equal(es.tier, "basic")
+  assert.deepEqual(words(await es.segment("¿Comió la niña?")).map((t) => t.lemma), ["comió", "la", "niña"])
+  const ko = registry.get("ko")
+  assert.ok(words(await ko.segment("오늘은 눈이 왔어요")).length >= 3)
+  const zh = registry.get("zh")
+  assert.ok(words(await zh.segment("我们今天去学校")).length >= 3, "ICU dictionary splits Chinese into words")
 })

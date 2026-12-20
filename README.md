@@ -45,6 +45,7 @@ $ pnpm dev
 | `pnpm dev` / `pnpm build` | Standalone web version of the saved-words app (development aid) |
 | `pnpm test` | Unit tests (`node --test`) |
 | `pnpm test:e2e` | Builds the extension and drives it in Chromium with Playwright |
+| `pnpm build:pack` | Build an offline dictionary pack (`tools/build-pack.mjs`) |
 | `pnpm lint` | Lint with Biome |
 
 Requires Node 22+ and pnpm (version pinned in `package.json`). The Japanese tokenizer dictionary (about 17 MB) is served from `node_modules` in development and copied into `dist/kuromoji-dict/` on build.
@@ -55,7 +56,19 @@ Profile, saved words, flashcard progress and word statuses are stored in the ext
 
 ## Translation
 
-Word lookups and English support use free public translation services (Lingva, MyMemory, LibreTranslate), called from the extension's background. **The word you look up is sent to these services**; nothing else from the page is. They have no uptime guarantee. Offline dictionary packs are planned (roadmap Phase 4). Endpoints are set in `config/translationMappings.json`.
+**Offline first.** Install a dictionary pack for your language (Settings → Dictionaries) and lookups stay on your device. Packs are built from JMdict or Wiktionary with `tools/build-pack.mjs`; see [CONTRIBUTING.md](CONTRIBUTING.md#dictionary-packs). No packs are hosted yet, so you build the file yourself.
+
+**Online lookup** uses free public translation services (Lingva, MyMemory, LibreTranslate), called from the extension's background. **The word you look up is sent to these services**; nothing else from the page is. They have no uptime guarantee. By default ("Automatic") online lookup is used only for languages with no pack installed; you can set it to Always or Never under Settings → Dictionaries. Endpoints are set in `config/translationMappings.json`.
+
+## Languages
+
+| Language | Tier | Notes |
+|---|---|---|
+| Japanese | Full | kuromoji groups verb endings into dictionary forms, with readings |
+| Spanish, French, German | Basic | the browser splits words; inflected forms tracked separately unless a pack lists them |
+| Chinese, Korean | Basic | the browser's built-in word splitting |
+
+Adding a language is mostly config; see [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-language).
 
 Optional environment variables (Vite, set in `.env.local`):
 

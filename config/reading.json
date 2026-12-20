@@ -1,0 +1,32 @@
+{
+  "_comment": "Suggested reading: links only, never copied text. level 1-5 matches learningLevels in translationMappings.json. Add entries by pull request (see CONTRIBUTING.md).",
+  "ja": [
+    { "title": "NHK News Web Easy", "url": "https://news.web.nhk/news/easy/", "level": 2, "description": "Daily news rewritten in simple Japanese, with furigana" },
+    { "title": "Wikinews (Japanese)", "url": "https://ja.wikinews.org/", "level": 3, "description": "Short news articles written by volunteers" },
+    { "title": "Aozora Bunko", "url": "https://www.aozora.gr.jp/", "level": 4, "description": "Public-domain Japanese literature" },
+    { "title": "Wikipedia (Japanese)", "url": "https://ja.wikipedia.org/", "level": 5, "description": "Encyclopedia articles on any topic" }
+  ],
+  "es": [
+    { "title": "Wikinews (Spanish)", "url": "https://es.wikinews.org/", "level": 3, "description": "Short news articles written by volunteers" },
+    { "title": "Project Gutenberg: Spanish", "url": "https://www.gutenberg.org/browse/languages/es", "level": 4, "description": "Public-domain books" },
+    { "title": "Wikipedia (Spanish)", "url": "https://es.wikipedia.org/", "level": 5, "description": "Encyclopedia articles on any topic" }
+  ],
+  "fr": [
+    { "title": "Wikinews (French)", "url": "https://fr.wikinews.org/", "level": 3, "description": "Short news articles written by volunteers" },
+    { "title": "Project Gutenberg: French", "url": "https://www.gutenberg.org/browse/languages/fr", "level": 4, "description": "Public-domain books" },
+    { "title": "Wikipedia (French)", "url": "https://fr.wikipedia.org/", "level": 5, "description": "Encyclopedia articles on any topic" }
+  ],
+  "de": [
+    { "title": "nachrichtenleicht", "url": "https://www.nachrichtenleicht.de/", "level": 2, "description": "Weekly news in easy German (Deutschlandfunk)" },
+    { "title": "Wikinews (German)", "url": "https://de.wikinews.org/", "level": 3, "description": "Short news articles written by volunteers" },
+    { "title": "Project Gutenberg: German", "url": "https://www.gutenberg.org/browse/languages/de", "level": 4, "description": "Public-domain books" },
+    { "title": "Wikipedia (German)", "url": "https://de.wikipedia.org/", "level": 5, "description": "Encyclopedia articles on any topic" }
+  ],
+  "zh": [
+    { "title": "Wikinews (Chinese)", "url": "https://zh.wikinews.org/", "level": 3, "description": "Short news articles written by volunteers" },
+    { "title": "Wikipedia (Chinese)", "url": "https://zh.wikipedia.org/", "level": 5, "description": "Encyclopedia articles on any topic" }
+  ],
+  "ko": [
+    { "title": "Wikipedia (Korean)", "url": "https://ko.wikipedia.org/", "level": 5, "description": "Encyclopedia articles on any topic" }
+  ]
+}

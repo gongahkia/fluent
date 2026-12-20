@@ -71,3 +71,21 @@ test("lookup prefers packs, falls back online only when allowed", async () => {
   assert.deepEqual([online.source, online.glosses], ["online", ["fell"]])
   assert.deepEqual(calls, [["ふりました", "ja", "en"]])
 })
+
+test("lookup follows inflected forms to their base word, with async packs", async () => {
+  const data = new Map([["comer", [{ glosses: ["to eat"] }]], ["comió", [{ glosses: ["third-person singular preterite indicative of comer"], base: "comer" }]], ["casa", [{ glosses: ["house"] }, { glosses: ["third-person singular present indicative of casar"], base: "casar" }]]])
+  const pack = { source: "Test", lookup: async (k) => data.get(k) || null }
+  const r = await lookupWord({ text: "comió", lemma: "comió" }, { packs: [pack] })
+  assert.deepEqual(r.glosses, ["to eat"])
+  assert.equal(r.base, "comer")
+  assert.equal(r.formNote, "third-person singular preterite indicative of comer")
+  const casa = await lookupWord({ text: "casa", lemma: "casa" }, { packs: [pack] })
+  assert.deepEqual(casa.glosses, ["house"], "own meaning wins over form-of notes")
+})
+
+test("suggestReading picks nearest level, preferring slightly harder; https only", async () => {
+  const { suggestReading } = await import("../reading.js")
+  const list = [{ title: "a", url: "https://a", level: 1 }, { title: "b", url: "https://b", level: 2 }, { title: "c", url: "https://c", level: 4 }, { title: "d", url: "http://d", level: 3 }, { title: "e", url: "https://e", level: 5 }]
+  assert.deepEqual(suggestReading(list, 3, 3).map((r) => r.title), ["c", "b", "e"])
+  assert.deepEqual(suggestReading(undefined, 2), [])
+})

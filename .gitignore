@@ -69,3 +69,5 @@ playwright-report
 
 # Claude
 .claude/
+data/sources
+data/packs
