@@ -1,0 +1,10 @@
+// Fluent engine: language plugins, word statuses, difficulty, mixing, lookup, storage; no extension or React APIs
+export { createRegistry } from "./registry.js"
+export { createGenericPlugin } from "./languages/generic.js"
+export { createJapanesePlugin } from "./languages/ja.js"
+export { STATUS, isKnown, isLearning, isValidStatus, normalizeStatus, statusLabel, wordKey } from "./status.js"
+export { measureDifficulty } from "./difficulty.js"
+export { mixTokens, renderMixed } from "./mix.js"
+export { loadDictionaryPack, PACK_FORMAT, PACK_VERSION } from "./dictionaryPack.js"
+export { lookupWord } from "./lookup.js"
+export { openStorage, EXPORT_FORMAT, EXPORT_VERSION } from "./storage.js"

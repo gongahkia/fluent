@@ -18,11 +18,11 @@ $ pnpm dev
 | `pnpm test` | Run unit tests (`node --test`) |
 | `pnpm lint` | Lint with Biome |
 
-Requires Node 22+ and pnpm (version pinned in `package.json`).
+Requires Node 22+ and pnpm (version pinned in `package.json`). The Japanese tokenizer dictionary (about 17 MB) is served from `node_modules` in development and copied into `dist/kuromoji-dict/` on build.
 
 ## Where your data lives
 
-Profile, saved words and flashcard progress are stored in your browser's `localStorage` under keys starting with `fluent:`. Clearing site data deletes them. Export/import is planned (see roadmap).
+Profile, saved words, flashcard progress and word statuses are stored in your browser's IndexedDB (database `fluent`). Clearing site data deletes them, so use **Settings → Data → Export backup** to save a JSON copy; **Import backup** merges one back in. Data from older versions kept in `localStorage` is moved over automatically on first load.
 
 ## Translation
 
@@ -41,8 +41,9 @@ Optional environment variables (Vite, set in `.env.local`):
 | Path | Contents |
 |---|---|
 | `src/components/` | React UI (dictionary, flashcards, onboarding, settings) |
-| `src/services/` | Translation pipeline, local storage, pronunciation, speech-to-text |
-| `src/lib/wordDatabase.js` | Word lookup and readings (kuromoji for Japanese) |
+| `src/engine/` | Language plugins, word statuses, difficulty, mixing, dictionary packs, IndexedDB storage (no React) |
+| `src/services/` | Translation pipeline, app-facing storage, pronunciation, speech-to-text |
+| `src/lib/wordDatabase.js` | Older word lookup used by the dictionary's translation cache |
 | `config/` | Languages, fonts, translation providers |
 
 ## Contributing

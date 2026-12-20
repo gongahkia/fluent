@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   Check,
+  Database,
   Globe,
   Moon,
   Sun,
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { FluentLogo } from "@/components/ui/FluentLogo"
 import { useAuth } from "@/contexts/AuthContext"
 import { updateUserProfile } from "@/services/localDatabaseService"
+import DataTab from "./Profile/DataTab"
 import LearningTab from "./Profile/LearningTab"
 
 const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
@@ -124,6 +126,12 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
           ],
         },
       ],
+    },
+    {
+      id: "data",
+      title: "Data",
+      icon: Database,
+      component: <DataTab />,
     },
   ]
 

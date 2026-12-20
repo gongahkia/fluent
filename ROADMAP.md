@@ -35,6 +35,8 @@ Firebase was replaced by a local-storage adapter with the same API (`src/service
 - Write README and CONTRIBUTING; drop links to Trello and the private `fluent-prod` repo
 
 ## Phase 1: Core engine (shared package, no browser-extension APIs)
+**Status: done, not yet committed.** Lives in `src/engine/` (not a separate package). Online lookup stays on by default until real dictionary packs ship in Phase 4; only the pack format and loader exist so far. Difficulty uses % known words only, since no word-frequency data exists yet. kuromoji now loads in the browser from a self-hosted dictionary. No reading UI uses the engine yet; that arrives with the extension.
+
 - **Language plugin interface**, one module per language:
   - `segment(text)`: words via `Intl.Segmenter`; per-language overrides (e.g. kuromoji for Japanese readings)
   - `lookup(word)`: offline dictionary pack

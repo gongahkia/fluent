@@ -1,64 +1,52 @@
-// browser-local replacement for the old Firebase service; same function names and { success, data } results
-const PREFIX = "fluent:"
-const KEYS = { profile: `${PREFIX}profile`, dictionary: `${PREFIX}dictionary`, flashcards: `${PREFIX}flashcards` }
-const dictionaryListeners = new Set()
+// app-facing storage: engine IndexedDB store behind the old Firebase-style API ({ success, data } results)
+import { openStorage } from "@/engine/storage.js"
 
+let storagePromise = null
+const storage = () => {
+  storagePromise ??= openStorage().catch((e) => { storagePromise = null; throw e })
+  return storagePromise
+}
+const dictionaryListeners = new Set()
 const nowIso = () => new Date().toISOString()
 const newId = () => globalThis?.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`
 
-function read(key, fallback) {
+async function wrap(fn) {
   try {
-    const raw = localStorage.getItem(key)
-    return raw == null ? fallback : JSON.parse(raw)
-  } catch {
-    return fallback
-  }
-}
-
-function write(key, value) {
-  localStorage.setItem(key, JSON.stringify(value)) // throws on quota exceeded; callers map to { success: false }
-}
-
-function wrap(fn) {
-  try {
-    return { success: true, data: fn() }
+    return { success: true, data: await fn(await storage()) }
   } catch (error) {
     console.error("Local storage error:", error)
     return { success: false, error: error?.message || "Local storage error" }
   }
 }
 
-const byLanguage = (words, language) => (language ? words.filter((w) => (w.language || "Japanese") === language) : words)
-
-function notifyDictionary() {
-  const words = read(KEYS.dictionary, [])
-  for (const { callback, language } of dictionaryListeners) callback(byLanguage(words, language))
+async function notifyDictionary() {
+  const s = await storage()
+  for (const { callback, language } of dictionaryListeners) callback(await s.listDictionary(language))
 }
 
 // profile
 export const getUserProfile = async () => {
-  const profile = read(KEYS.profile, null)
-  return profile ? { success: true, data: profile } : { success: false, error: "No profile" }
+  const result = await wrap((s) => s.getProfile())
+  return result.success && result.data ? result : { success: false, error: result.error || "No profile" }
 }
 
-export const createUserProfile = async (_userId, profile) => wrap(() => {
+export const createUserProfile = (_userId, profile) => wrap(async (s) => {
   const next = { ...profile, createdAt: nowIso(), updatedAt: nowIso() }
-  write(KEYS.profile, next)
+  await s.putProfile(next)
   return next
 })
 
-export const updateUserProfile = async (_userId, updates) => wrap(() => {
-  const next = { ...read(KEYS.profile, {}), ...updates, updatedAt: nowIso() }
-  write(KEYS.profile, next)
+export const updateUserProfile = (_userId, updates) => wrap(async (s) => {
+  const next = { ...((await s.getProfile()) || {}), ...updates, updatedAt: nowIso() }
+  await s.putProfile(next)
   return next
 })
 
 // dictionary
-export const getUserDictionary = async (_userId, language = null) => wrap(() => byLanguage(read(KEYS.dictionary, []), language))
+export const getUserDictionary = (_userId, language = null) => wrap((s) => s.listDictionary(language))
 
 export const addWordToDictionary = async (_userId, wordData) => {
-  const result = wrap(() => {
-    const words = read(KEYS.dictionary, [])
+  const result = await wrap(async (s) => {
     const word = {
       ...wordData,
       id: wordData?.id || newId(),
@@ -67,16 +55,16 @@ export const addWordToDictionary = async (_userId, wordData) => {
       createdAt: wordData?.createdAt || nowIso(),
       updatedAt: nowIso(),
     }
-    write(KEYS.dictionary, [word, ...words.filter((w) => w.id !== word.id)]) // newest first
+    await s.putWord(word)
     return word
   })
-  if (result.success) notifyDictionary()
+  if (result.success) await notifyDictionary()
   return result
 }
 
 export const removeWordFromDictionary = async (_userId, wordId) => {
-  const result = wrap(() => write(KEYS.dictionary, read(KEYS.dictionary, []).filter((w) => w.id !== wordId)))
-  if (result.success) notifyDictionary()
+  const result = await wrap((s) => s.deleteWord(wordId))
+  if (result.success) await notifyDictionary()
   return result
 }
 
@@ -87,12 +75,20 @@ export const onDictionaryChange = (_userId, callback, language = null) => {
 }
 
 // flashcards
-export const getFlashcardProgress = async () => wrap(() => read(KEYS.flashcards, {}))
+export const getFlashcardProgress = () => wrap((s) => s.getFlashcards())
 
-export const saveFlashcardProgress = async (_userId, wordId, progressData) => wrap(() => {
-  const progress = read(KEYS.flashcards, {})
-  progress[wordId] = { ...progress[wordId], ...progressData, updatedAt: nowIso() }
-  write(KEYS.flashcards, progress)
+export const saveFlashcardProgress = (_userId, wordId, progressData) => wrap(async (s) => {
+  const current = (await s.getFlashcards())[wordId]
+  await s.putFlashcard(wordId, { ...current, ...progressData, updatedAt: nowIso() })
 })
 
 export const migrateFlashcardData = async () => ({ success: true })
+
+// backup
+export const exportUserData = () => wrap((s) => s.exportAll())
+
+export const importUserData = async (json, mode = "merge") => {
+  const result = await wrap((s) => s.importAll(json, { mode }))
+  if (result.success) await notifyDictionary()
+  return result
+}
