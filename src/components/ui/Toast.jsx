@@ -18,7 +18,7 @@ const Toast = ({ message, icon, onClose, duration = 2000, actions = [] }) => {
 
   return (
     <div className="fixed bottom-20 left-1/2 transform -translate-x-1/2 z-50 animate-slideInFromBottom">
-      <div className="bg-gray-900 text-white px-4 py-3 rounded-lg shadow-lg flex items-center space-x-3 min-w-[200px]">
+      <div className="bg-gray-900 text-[var(--background)] px-4 py-3 rounded shadow-[0_12px_32px_rgba(27,34,51,.2)] flex items-center space-x-3 min-w-[200px]">
         {icon && <span className="text-lg">{icon}</span>}
         <div className="flex-1 min-w-0">
           <div className="text-sm font-medium">{message}</div>

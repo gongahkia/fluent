@@ -1,6 +1,5 @@
 import {
   ArrowLeft,
-  BookOpen,
   RotateCcw,
   Settings,
   Shuffle,
@@ -8,11 +7,7 @@ import {
 import { useEffect, useRef, useState } from "react"
 import { AI_TASKS, buildPrompt, parseCloze } from "@/engine/ai.js"
 import { generate } from "@/services/aiService"
-import {
-  getLanguageByName,
-  getLevelColor,
-  getLevelName,
-} from "@config/languages"
+import { getLanguageByName } from "@config/languages"
 import { useAuth } from "@/contexts/AuthContext"
 import { formatInterval, isDue, isMature, isNew, previewIntervals, Rating, reviewCard, sentenceParts } from "@/engine/review.js"
 import {
@@ -258,6 +253,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
   }
 
   const stats = getStats()
+  const keyName = (k) => (k === " " ? "Space" : k) // shown in labels and hints
 
   // Show initial view with Start Quiz button
   if (!quizStarted) {
@@ -276,59 +272,58 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
               </button>
             )}
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Practice Quiz</h1>
-              <p className="text-sm text-gray-600 mt-1">
-                Test yourself on all your saved words
+              <h1 className="text-[28px] leading-tight font-bold text-gray-900">Practice</h1>
+              <p className="text-gray-600 mt-1">
+                Cards come back on a schedule (FSRS) based on how well you remembered them.
               </p>
             </div>
           </div>
         </div>
 
         {/* Statistics */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
-          <h2 className="text-sm font-semibold text-gray-700 mb-4">
-            Your Progress
-          </h2>
+        <div className="border-y border-gray-200 py-5 mb-8">
+          <h2 className="sr-only">Your progress</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
             <div>
               <div className="text-2xl font-bold text-gray-900">
                 {stats.total}
               </div>
-              <div className="text-xs text-gray-600">Total Words</div>
+              <div className="text-sm text-gray-600">Saved</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-orange-600">
+              <div className="text-2xl font-bold text-ink-blue dark:text-[#8FA8FF]">
                 {stats.newCards}
               </div>
-              <div className="text-xs text-gray-600">New</div>
+              <div className="text-sm text-gray-600">New</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-orange-600">
+              <div className="text-2xl font-bold text-orange-700 dark:text-[#FF8A5C]">
                 {stats.learning}
               </div>
-              <div className="text-xs text-gray-600">Learning</div>
+              <div className="text-sm text-gray-600">Learning</div>
             </div>
             <div>
-              <div className="text-2xl font-bold text-amber-600">
+              <div className="text-2xl font-bold text-gray-900">
                 {stats.mature}
               </div>
-              <div className="text-xs text-gray-600">Mature</div>
+              <div className="text-sm text-gray-600">Well learned</div>
             </div>
           </div>
         </div>
 
         {/* Study Mode Selection */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
-          <h2 className="text-sm font-semibold text-gray-700 mb-4">
-            Study Mode
+        <div className="mb-8">
+          <h2 className="font-semibold text-gray-900 mb-3">
+            What to practise
           </h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-gray-200 border border-gray-200 rounded overflow-hidden">
             <button type="button"
               onClick={() => handleStudyModeChange("due")}
-              className={`px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+              aria-pressed={studyMode === "due"}
+              className={`px-4 py-3 text-sm text-left transition-colors ${
                 studyMode === "due"
-                  ? "bg-orange-500 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  ? "bg-gray-100 text-gray-900 shadow-[inset_0_-2px_0_var(--color-gray-900)]"
+                  : "bg-white text-gray-700 hover:bg-gray-50"
               }`}
             >
               <div className="font-bold">Due</div>
@@ -345,10 +340,11 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
             </button>
             <button type="button"
               onClick={() => handleStudyModeChange("new")}
-              className={`px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+              aria-pressed={studyMode === "new"}
+              className={`px-4 py-3 text-sm text-left transition-colors ${
                 studyMode === "new"
-                  ? "bg-orange-500 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  ? "bg-gray-100 text-gray-900 shadow-[inset_0_-2px_0_var(--color-gray-900)]"
+                  : "bg-white text-gray-700 hover:bg-gray-50"
               }`}
             >
               <div className="font-bold">New</div>
@@ -356,10 +352,11 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
             </button>
             <button type="button"
               onClick={() => handleStudyModeChange("review")}
-              className={`px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+              aria-pressed={studyMode === "review"}
+              className={`px-4 py-3 text-sm text-left transition-colors ${
                 studyMode === "review"
-                  ? "bg-orange-500 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  ? "bg-gray-100 text-gray-900 shadow-[inset_0_-2px_0_var(--color-gray-900)]"
+                  : "bg-white text-gray-700 hover:bg-gray-50"
               }`}
             >
               <div className="font-bold">Review</div>
@@ -367,10 +364,11 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
             </button>
             <button type="button"
               onClick={() => handleStudyModeChange("all")}
-              className={`px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+              aria-pressed={studyMode === "all"}
+              className={`px-4 py-3 text-sm text-left transition-colors ${
                 studyMode === "all"
-                  ? "bg-amber-500 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  ? "bg-gray-100 text-gray-900 shadow-[inset_0_-2px_0_var(--color-gray-900)]"
+                  : "bg-white text-gray-700 hover:bg-gray-50"
               }`}
             >
               <div className="font-bold">All</div>
@@ -381,38 +379,35 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
 
         {/* Start Quiz Button */}
         {getFilteredFlashcards().length > 0 ? (
-          <div className="text-center">
+          <div>
             <button type="button"
               onClick={handleStartQuiz}
-              className="inline-flex items-center gap-3 px-8 py-4 bg-orange-600 text-white rounded-lg font-medium text-lg hover:bg-orange-700 transition-colors shadow-lg"
+              className="inline-flex items-center gap-3 px-6 py-3 bg-orange-600 text-white rounded font-semibold text-lg hover:bg-orange-700 transition-colors"
             >
-              <Shuffle className="w-6 h-6" />
+              <Shuffle className="w-5 h-5" aria-hidden="true" />
               Start Random Quiz ({getFilteredFlashcards().length} words)
             </button>
           </div>
         ) : (
-          <div className="text-center py-12 bg-white rounded-lg border border-gray-200">
-            <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <BookOpen className="w-8 h-8 text-orange-600" />
-            </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
+          <div className="py-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
               {stats.total === 0
-                ? "No Saved Words Yet"
+                ? "No saved words yet"
                 : studyMode === "new"
-                  ? "No New Words"
+                  ? "No new words"
                   : studyMode === "due"
-                    ? "No Cards Due!"
+                    ? "Nothing due right now"
                     : studyMode === "review"
-                      ? "No Words to Review"
-                      : "No Words Available"}
+                      ? "No words to review"
+                      : "No words in this group"}
             </h3>
             <p className="text-gray-600">
               {stats.total === 0
-                ? "Start saving words from the learning feed to practice!"
+                ? "Save words while you read (click a word, then Save to my words) and they appear here."
                 : studyMode === "new"
                   ? "All words have been studied at least once."
                   : studyMode === "due"
-                    ? "Great job! You're all caught up for today."
+                    ? "You're up to date. Cards come back when they're due."
                     : studyMode === "review"
                       ? "No words are currently in review."
                       : "Try selecting a different study mode."}
@@ -430,8 +425,8 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
       <div className="mb-6">
         <div className="flex items-center justify-between mb-2">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Practice Quiz</h1>
-            <p className="text-sm text-gray-600">
+            <h1 className="text-[28px] leading-tight font-bold text-gray-900">Practice</h1>
+            <p className="text-gray-600">
               {studyMode === "all"
                 ? "All words"
                 : studyMode === "new"
@@ -458,7 +453,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
             </button>
             <button type="button"
               onClick={onBack || handleBackToStart}
-              className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+              className="px-3 py-2 text-sm border border-gray-300 text-gray-800 rounded hover:bg-gray-50 transition-colors"
             >
               Exit Quiz
             </button>
@@ -563,9 +558,9 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                   </span>
                 )}
               </div>
-              <div className="w-full bg-gray-200 rounded-full h-2">
+              <div className="w-full bg-gray-200 h-[3px]">
                 <div
-                  className="bg-orange-500 h-2 rounded-full transition-all duration-300"
+                  className="bg-gray-900 h-[3px] transition-[width] duration-300 motion-reduce:transition-none"
                   style={{
                     width: `${((currentCardIndex + 1) / flashcards.length) * 100}%`,
                   }}
@@ -574,24 +569,16 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
             </div>
 
             {/* Flashcard */}
-            <div className="bg-white rounded-lg shadow-lg border border-gray-200 p-8 mb-6 min-h-96 flex flex-col justify-center">
+            <div className="relative bg-white rounded border border-gray-200 shadow-[0_16px_40px_rgba(27,34,51,.10)] dark:shadow-none px-6 py-10 sm:px-10 mb-6 min-h-96 flex flex-col justify-center">
+              <span aria-hidden="true" className="absolute -top-px right-10 w-3.5 h-7 bg-orange-500 [clip-path:polygon(0_0,100%_0,100%_100%,50%_74%,0_100%)]" />
               <div className="text-center">
-                <div className="mb-4 flex items-center justify-center gap-2">
-                  <span
-                    className={`inline-block px-3 py-1 rounded-full text-white text-sm font-medium ${getLevelColor(languageConfig.id, currentCard.level)}`}
-                  >
-                    {getLevelName(languageConfig.id, currentCard.level)}
-                  </span>
-                  {currentCard.cardInfo.interval > 0 && (
-                    <span className="inline-block px-3 py-1 rounded-full bg-gray-200 text-gray-700 text-sm font-medium">
-                      Interval: {Math.round(currentCard.cardInfo.interval)}d
-                    </span>
-                  )}
-                </div>
+                {currentCard.cardInfo.interval > 0 && (
+                  <p className="mb-4 text-sm text-gray-600">Last gap: {Math.round(currentCard.cardInfo.interval)} days</p>
+                )}
 
                 <div className="mb-6">
                   <div className="flex items-center justify-center gap-3 mb-3">
-                    <h2 className="text-5xl font-bold text-gray-900">
+                    <h2 className="tl text-6xl text-gray-900" lang={languageConfig.id}>
                       {currentCard.word}
                     </h2>
                     <PronunciationButton
@@ -600,25 +587,25 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                       size="lg"
                     />
                   </div>
-                  <p className="text-xl text-gray-600">{currentCard.reading}</p>
+                  <p className="tl text-xl text-gray-600" lang={languageConfig.id}>{currentCard.reading}</p>
                   {learning.aiEnabled && (cloze?.id !== currentCard.id ? (
                     <button type="button" onClick={() => makeCloze(currentCard)} className="mt-3 text-sm text-orange-700 underline">New example sentence (AI)</button>
                   ) : (
-                    <div className="mt-4 rounded-lg bg-orange-50 p-3 text-gray-800" data-testid="ai-cloze">
+                    <div className="tl mt-6 border border-dashed border-gray-300 rounded p-3 text-gray-800" data-testid="ai-cloze">
                       {cloze.loading ? <p className="text-sm">Thinking… (on-device AI)</p> : cloze.error ? <p className="text-sm text-red-600">{cloze.error}</p> : (
                         <>
-                          <p className="text-lg">{cloze.data.before}<mark className="bg-orange-100 text-orange-800 rounded px-1">{showAnswer ? cloze.data.answer : "＿＿"}</mark>{cloze.data.after}</p>
-                          {showAnswer && cloze.data.translation && <p className="text-sm text-gray-600 mt-1">{cloze.data.translation}</p>}
-                          <p className="text-xs text-gray-500 mt-1">AI suggestion: may be wrong</p>
+                          <p className="text-lg">{cloze.data.before}<mark className="bg-marker/45 text-gray-900 rounded-sm px-1">{showAnswer ? cloze.data.answer : "＿＿"}</mark>{cloze.data.after}</p>
+                          {showAnswer && cloze.data.translation && <p className="font-sans text-sm text-gray-600 mt-1">{cloze.data.translation}</p>}
+                          <p className="font-sans text-xs text-gray-500 mt-1">AI suggestion: may be wrong</p>
                         </>
                       )}
                     </div>
                   ))}
                   {currentCard.example && (
-                    <div className="flex items-start justify-center gap-2 mt-4 text-lg text-gray-800" data-testid="card-sentence">
+                    <div className="tl flex items-start justify-center gap-2 mt-6 text-xl leading-relaxed text-gray-800" data-testid="card-sentence" lang={languageConfig.id}>
                       <p>
                         {sentenceParts(cleanExampleText(currentCard.example), [currentCard.surface, currentCard.word]).map((part, i) =>
-                          part.match ? <mark key="word" className="bg-orange-100 text-orange-800 rounded px-0.5">{part.text}</mark> : <span key={i === 0 ? "before" : "after"}>{part.text}</span>)}
+                          part.match ? <mark key="word" className="bg-marker/45 text-gray-900 rounded-sm px-0.5">{part.text}</mark> : <span key={i === 0 ? "before" : "after"}>{part.text}</span>)}
                       </p>
                       <PronunciationButton text={cleanExampleText(currentCard.example)} language={targetLanguage} size="sm" />
                     </div>
@@ -628,7 +615,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                 {showAnswer ? (
                   <div className="space-y-4">
                     <div className="flex items-center justify-center gap-3 mb-4">
-                      <div className="text-3xl font-semibold text-orange-600">
+                      <div className="text-3xl font-semibold text-gray-900">
                         {currentCard.meaning}
                       </div>
                       <PronunciationButton
@@ -659,7 +646,7 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                     onClick={() => setShowAnswer(true)}
                     className="bg-orange-600 text-white px-8 py-4 rounded-lg font-medium hover:bg-orange-700 transition-colors text-lg"
                   >
-                    Show Answer ({keybinds.showAnswer})
+                    Show answer
                   </button>
                 )}
               </div>
@@ -671,38 +658,38 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                 <>
                   <button type="button"
                     onClick={() => handleRating("again")}
-                    className="flex-1 max-w-xs bg-red-500 text-white px-4 py-4 rounded-lg font-medium hover:bg-red-600 transition-colors"
+                    className="flex-1 max-w-xs bg-white text-gray-900 border border-gray-300 px-4 py-3 rounded font-medium hover:bg-gray-50 transition-colors"
                   >
                     <div className="text-lg font-bold">Again</div>
-                    <div className="text-xs opacity-90">
-                      {label("again")} ({keybinds.again})
+                    <div className="text-sm opacity-80">
+                      {label("again")}, key {keyName(keybinds.again)}
                     </div>
                   </button>
                   <button type="button"
                     onClick={() => handleRating("hard")}
-                    className="flex-1 max-w-xs bg-orange-500 text-white px-4 py-4 rounded-lg font-medium hover:bg-orange-600 transition-colors"
+                    className="flex-1 max-w-xs bg-white text-gray-900 border border-gray-300 px-4 py-3 rounded font-medium hover:bg-gray-50 transition-colors"
                   >
                     <div className="text-lg font-bold">Hard</div>
-                    <div className="text-xs opacity-90">
-                      {label("hard")} ({keybinds.hard})
+                    <div className="text-sm opacity-80">
+                      {label("hard")}, key {keyName(keybinds.hard)}
                     </div>
                   </button>
                   <button type="button"
                     onClick={() => handleRating("good")}
-                    className="flex-1 max-w-xs bg-amber-500 text-white px-4 py-4 rounded-lg font-medium hover:bg-amber-600 transition-colors"
+                    className="flex-1 max-w-xs bg-orange-600 text-white px-4 py-3 rounded font-medium hover:bg-orange-700 transition-colors"
                   >
                     <div className="text-lg font-bold">Good</div>
-                    <div className="text-xs opacity-90">
-                      {label("good")} ({keybinds.good})
+                    <div className="text-sm opacity-80">
+                      {label("good")}, key {keyName(keybinds.good)}
                     </div>
                   </button>
                   <button type="button"
                     onClick={() => handleRating("easy")}
-                    className="flex-1 max-w-xs bg-orange-500 text-white px-4 py-4 rounded-lg font-medium hover:bg-orange-600 transition-colors"
+                    className="flex-1 max-w-xs bg-white text-gray-900 border border-gray-300 px-4 py-3 rounded font-medium hover:bg-gray-50 transition-colors"
                   >
                     <div className="text-lg font-bold">Easy</div>
-                    <div className="text-xs opacity-90">
-                      {label("easy")} ({keybinds.easy})
+                    <div className="text-sm opacity-80">
+                      {label("easy")}, key {keyName(keybinds.easy)}
                     </div>
                   </button>
                 </>
@@ -710,10 +697,10 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
                 <div className="text-center text-gray-500 text-sm">
                   <p>
                     Press{" "}
-                    <kbd className="px-2 py-1 bg-gray-200 rounded">
-                      {keybinds.showAnswer}
+                    <kbd className="px-1.5 py-0.5 border border-b-2 border-gray-300 rounded text-gray-900 text-xs font-semibold">
+                      {keyName(keybinds.showAnswer)}
                     </kbd>{" "}
-                    to reveal answer
+                    to show the answer
                   </p>
                 </div>
               )}
@@ -722,20 +709,17 @@ const Flashcards = ({ userDictionary, onUpdateWord, userProfile, onBack }) => {
         ) : (
           /* Empty State */
           <div className="text-center py-12">
-            <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <span className="text-2xl">🃏</span>
-            </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">
-              No Words to Practice
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              No words to practise
             </h3>
             <p className="text-gray-600 mb-4">
-              Save some words from the learning feed to start practicing!
+              Save words while you read and they appear here.
             </p>
             <button type="button"
               onClick={handleBackToStart}
-              className="text-orange-600 hover:text-orange-700 font-medium"
+              className="text-orange-600 hover:text-orange-700 font-medium underline underline-offset-4"
             >
-              ← Back
+              Back
             </button>
           </div>
         )}

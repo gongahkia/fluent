@@ -3,9 +3,7 @@ import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import App from "@/App.jsx"
 import { AuthProvider } from "@/contexts/AuthContext"
-import { initializeFonts } from "@/utils/fontLoader"
-
-initializeFonts()
+import "@fontsource-variable/atkinson-hyperlegible-next" // bundled: no font requests to third parties
 window.kuromojin = { ...window.kuromojin, dicPath: "/kuromoji-dict/" } // root-relative: kuromoji path.join()s it, which mangles chrome-extension:// URLs
 
 createRoot(document.getElementById("root")).render(

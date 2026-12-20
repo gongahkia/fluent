@@ -9,19 +9,10 @@ import { MSG, send } from "../lib/messages"
 import { SKIP_TAGS, batchByLength, buildPieces, mapLimit, shortGloss } from "../lib/pageText"
 import { createNotePanel, createWordCard } from "../lib/wordCard"
 import { createSpeaker } from "../lib/speech"
+import { PAGE_CSS } from "../lib/marks"
 import { startImmersion } from "../lib/immersion"
 
 const MAX_ENGLISH_LOOKUPS = 300 // per page, to keep online translation calls bounded
-const STYLE = `
-.fluent-w { cursor: pointer; border-radius: 2px; transition: background-color .15s; }
-.fluent-w[data-s="0"] { background-color: rgba(59,130,246,.20); }
-.fluent-w[data-s="1"] { background-color: rgba(245,158,11,.40); }
-.fluent-w[data-s="2"] { background-color: rgba(245,158,11,.28); }
-.fluent-w[data-s="3"] { background-color: rgba(245,158,11,.17); }
-.fluent-w[data-s="4"] { background-color: rgba(245,158,11,.08); }
-.fluent-w:hover { outline: 1px solid rgba(234,88,12,.6); }
-.fluent-w.fluent-en { font-style: italic; color: #1d4ed8; margin: 0 .15em; }
-`
 
 export default defineContentScript({
   registration: "runtime",
@@ -51,7 +42,7 @@ async function start() {
 
   const style = document.createElement("style")
   style.dataset.fluentUi = "1"
-  style.textContent = STYLE
+  style.textContent = PAGE_CSS
   document.documentElement.appendChild(style)
 
   const speaker = createSpeaker()
@@ -61,6 +52,7 @@ async function start() {
     onSpeak: (text) => speaker.speak(text, language),
     onExplain: (state) => explain(state),
     canSpeak: () => speaker.canSpeak(language),
+    language,
   })
   speaker.onVoices(() => card.open && card.update({})) // Chrome lists voices late; re-enable play buttons
 
@@ -209,7 +201,7 @@ async function start() {
     if (card.state?.lemma === state.lemma) card.update({ ai: reply })
   }
 
-  const panel = createNotePanel()
+  const panel = createNotePanel(language)
   async function rewriteSelection() {
     const sel = window.getSelection()
     const text = sel?.toString().trim()

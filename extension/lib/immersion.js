@@ -2,12 +2,9 @@
 import { browser } from "wxt/browser"
 import { DENSITY, planSwaps } from "@/engine/immersion.js"
 import { MSG, send } from "./messages"
+import { PAGE_CSS } from "./marks"
 import { SKIP_TAGS } from "./pageText"
 
-const STYLE = `
-.fluent-swap { cursor: pointer; color: #c2410c; border-bottom: 1px dotted #ea580c; }
-.fluent-swap.fluent-revealed { color: inherit; border-bottom-style: solid; }
-`
 
 export async function startImmersion({ site }) {
   const entries = await send(MSG.SWAP_WORDS)
@@ -21,7 +18,7 @@ export async function startImmersion({ site }) {
 
   const style = document.createElement("style")
   style.dataset.fluentUi = "1"
-  style.textContent = STYLE
+  style.textContent = PAGE_CSS
   document.documentElement.appendChild(style)
 
   const report = () => send(MSG.BADGE, { text: swaps ? String(swaps) : "" }).catch(() => { /* badge is best-effort */ })

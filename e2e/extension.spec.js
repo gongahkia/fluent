@@ -118,6 +118,7 @@ test("marks words, groups verb endings, sets status by key, saves a word", async
   // options page shows the saved word from the extension's storage
   const options = await context.newPage()
   await options.goto(`chrome-extension://${extensionId}/options.html`)
+  await expect(options.getByText("Which language are you learning?")).toBeVisible({ timeout: 15_000 }) // app has written its default profile, so ours isn't overwritten
   await options.evaluate(async () => {
     // skip onboarding for the test profile
     const db = await new Promise((res, rej) => { const r = indexedDB.open("fluent"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) })
@@ -224,7 +225,7 @@ test("installed dictionary pack answers lookups offline and turns online lookup 
   await expect(card).toContainText("JMdict")
   await page.keyboard.press("Escape")
   await page.locator('#p1 .fluent-w[data-lemma="今日"]').click()
-  await expect(card.locator(".meaning")).toHaveText("Not in your dictionary pack; online lookup is off.")
+  await expect(card.locator(".meaning")).toHaveText("Not in your dictionary pack, and online lookup is off.")
 
   await tab.getByRole("button", { name: "Remove JMdict pack" }).click()
   await expect(tab).toContainText("No dictionary packs installed.")
@@ -291,6 +292,7 @@ test("optional AI: settings, explain on the word card, rewrite selection, flashc
   const cloze = options.getByTestId("ai-cloze")
   await expect(cloze).toContainText("今日は＿＿を読みます。")
   await options.keyboard.press(" ")
-  await expect(cloze.locator("mark")).toHaveText("雪")
-  await expect(cloze).toContainText("Today I read a 雪.")
+  const word = (await options.locator("h2.tl").first().textContent()).trim() // cards are shuffled; earlier tests saved more than one word
+  await expect(cloze.locator("mark")).toHaveText(word)
+  await expect(cloze).toContainText(`Today I read a ${word}.`)
 })

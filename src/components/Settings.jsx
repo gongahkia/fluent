@@ -10,7 +10,6 @@ import {
 } from "lucide-react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { FluentLogo } from "@/components/ui/FluentLogo"
 import { useAuth } from "@/contexts/AuthContext"
 import { updateUserProfile } from "@/services/localDatabaseService"
 import DataTab from "./Profile/DataTab"
@@ -28,7 +27,7 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
     targetLanguage: userProfile?.targetLanguage || "Japanese",
     learningLevel: userProfile?.level || "3",
     // Appearance settings
-    theme: userProfile?.settings?.appearance?.theme || "light",
+    theme: userProfile?.settings?.appearance?.theme || "auto",
     // Learning settings
     intermediateMode: userProfile?.settings?.learning?.intermediateMode ?? true,
     onlineLookup: userProfile?.settings?.learning?.onlineLookup ?? "auto", // see onlineAllowed() in src/engine/lookup.js
@@ -112,7 +111,7 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
   const settingsSections = [
     {
       id: "learning",
-      title: "Learning Preferences",
+      title: "Learning",
       icon: Globe,
       component: (
         <LearningTab
@@ -161,51 +160,43 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
+    <div className="min-h-screen bg-white">
+      <header className="bg-white/95 backdrop-blur border-b border-gray-200 sticky top-0 z-50">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center space-x-4">
+          <div className="flex items-center justify-between h-14">
+            <div className="flex items-center gap-3">
               <button type="button"
                 onClick={onBack}
-                className="p-2 hover:bg-gray-100 rounded-lg transition-all duration-300"
+                aria-label="Back to saved words"
+                className="p-2 -ml-2 hover:bg-gray-50 rounded text-gray-600 hover:text-gray-900"
               >
-                <ArrowLeft className="w-5 h-5 text-gray-600" />
+                <ArrowLeft className="w-5 h-5" />
               </button>
-              <div className="w-7 h-7">
-                <FluentLogo
-                  variant="short"
-                  className="w-full h-full"
-                  alt="Fluent"
-                />
-              </div>
-              <h1 className="text-xl font-semibold text-gray-900">Settings</h1>
+              <h1 className="text-xl font-bold text-gray-900">Settings</h1>
             </div>
             <Button
               onClick={handleSave}
               disabled={isLoading}
-              className="bg-orange-600 hover:bg-orange-700 text-white transition-all duration-300"
+              className="bg-orange-600 hover:bg-orange-700 text-white rounded font-semibold"
             >
               {isLoading ? (
                 <div className="flex items-center space-x-2">
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  <span>Saving...</span>
+                  <span>Saving…</span>
                 </div>
               ) : (
-                <span>Save Changes</span>
+                <span>Save changes</span>
               )}
             </Button>
           </div>
         </div>
       </header>
 
-      {/* FIXED: Added tab navigation */}
-      <div className="bg-white border-b border-gray-200 sticky top-16 z-10">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 md:grid md:grid-cols-[176px_1fr] md:gap-10">
+        <div className="border-b border-gray-200 md:border-b-0 md:pt-8">
           <nav
-            className="flex space-x-2 sm:space-x-8"
-            aria-label="Settings tabs"
+            className="flex overflow-x-auto md:flex-col md:sticky md:top-20"
+            aria-label="Settings sections"
           >
             {settingsSections.map((section) => {
               const Icon = section.icon
@@ -213,46 +204,40 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
                 <button type="button"
                   key={section.id}
                   onClick={() => setActiveTab(section.id)}
+                  aria-current={activeTab === section.id ? "page" : undefined}
                   className={`
-                    flex items-center space-x-2 py-4 px-1 border-b-2 font-medium text-sm transition-colors
+                    flex items-center gap-2 shrink-0 px-3 py-3 md:py-2 text-sm text-left border-b-2 md:border-b-0 md:border-l-2
                     ${
                       activeTab === section.id
-                        ? "border-orange-500 text-orange-600"
-                        : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
+                        ? "border-gray-900 text-gray-900 font-semibold"
+                        : "border-transparent text-gray-600 hover:text-gray-900"
                     }
                   `}
                 >
-                  <Icon className="w-4 h-4" />
-                  <span className="hidden sm:inline">{section.title}</span>
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                  <span>{section.title}</span>
                 </button>
               )
             })}
           </nav>
         </div>
-      </div>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24">
+      <div className="py-8 pb-24 md:pb-12 min-w-0">
         <div className="space-y-6">
           {/* FIXED: Only render the active tab's content */}
           {settingsSections
             .filter((section) => section.id === activeTab)
             .map((section) => {
-              const Icon = section.icon
               return (
-                <div
+                <section
                   key={section.id}
-                  className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden"
+                  aria-labelledby={`settings-${section.id}`}
                 >
-                  <div className="px-6 py-4 border-b border-gray-200 bg-gray-50">
-                    <div className="flex items-center space-x-3">
-                      <Icon className="w-5 h-5 text-gray-600" />
-                      <h2 className="text-lg font-semibold text-gray-900">
-                        {section.title}
-                      </h2>
-                    </div>
-                  </div>
+                  <h2 id={`settings-${section.id}`} className="text-[22px] font-bold text-gray-900 mb-6">
+                    {section.title}
+                  </h2>
 
-                  <div className="p-6">
+                  <div>
                     {section.component ? (
                       section.component
                     ) : (
@@ -270,7 +255,7 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
                                 onChange={handleInputChange}
                                 placeholder={item.placeholder}
                                 disabled={item.disabled}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed transition-all duration-300"
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-ink-blue focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed transition-all duration-300"
                               />
                             )}
                             {item.type === "textarea" && (
@@ -280,7 +265,7 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
                                 onChange={handleInputChange}
                                 placeholder={item.placeholder}
                                 rows="3"
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-300"
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-ink-blue focus:border-transparent transition-all duration-300"
                               />
                             )}
                             {item.type === "checkbox" && (
@@ -290,7 +275,7 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
                                   name={item.name}
                                   checked={item.checked}
                                   onChange={handleInputChange}
-                                  className="w-4 h-4 text-orange-600 border-gray-300 rounded focus:ring-orange-500 transition-all duration-300"
+                                  className="w-4 h-4 text-orange-600 border-gray-300 rounded focus:ring-ink-blue transition-all duration-300"
                                 />
                                 <label htmlFor={`setting-${item.name}`} className="ml-3 text-sm text-gray-600">
                                   {item.help}
@@ -302,7 +287,7 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
                                 name={item.name}
                                 value={item.value}
                                 onChange={handleInputChange}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all duration-300"
+                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-ink-blue focus:border-transparent transition-all duration-300"
                               >
                                 {item.options?.map((option) => (
                                   <option
@@ -324,28 +309,18 @@ const Settings = ({ userProfile, onProfileUpdate, onBack }) => {
                       </div>
                     )}
                   </div>
-                </div>
+                </section>
               )
             })}
 
         </div>
       </div>
+      </div>
 
-      {/* Success Popup */}
       {showSuccessPopup && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 animate-fadeIn">
-          <div className="bg-white rounded-lg p-8 max-w-sm w-full mx-4 text-center animate-scaleIn">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Check className="w-10 h-10 text-green-600" />
-            </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-2">
-              Settings Saved!
-            </h3>
-            <p className="text-gray-600">
-              Your changes have been saved successfully.
-            </p>
-          </div>
-        </div>
+        <output className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 rounded bg-gray-900 px-4 py-2.5 text-sm text-[var(--background)] shadow-[0_12px_32px_rgba(27,34,51,.2)]">
+          <Check className="w-4 h-4" aria-hidden="true" /> Settings saved
+        </output>
       )}
 
     </div>

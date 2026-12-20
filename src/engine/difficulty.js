@@ -19,6 +19,7 @@ export function measureDifficulty(tokens, getStatus) {
     totalWords: total,
     knownRatio,
     comprehensionRatio: total ? (known + learning) / total : 1, // learning words count as partly understood
+    learningRatio: total ? learning / total : 0, // popup page bar: known | learning | new
     unknownWords: unknownLemmas.size,
     band: knownRatio >= 0.98 ? "easy" : knownRatio >= 0.9 ? "comfortable" : knownRatio >= 0.75 ? "challenging" : "hard",
   }

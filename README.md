@@ -68,6 +68,14 @@ Requires Node 22+ and pnpm (version pinned in `package.json`). The Japanese toke
 
 Profile, saved words, flashcard progress and word statuses are stored in the extension's IndexedDB (database `fluent`); pages you read never get access to it. The standalone web version keeps its own separate copy. Clearing site data deletes them, so use **Settings → Data → Export backup** to save a JSON copy; **Import backup** merges one back in. Data from older versions kept in `localStorage` is moved over automatically on first load.
 
+## Design
+
+The look is called "Marginalia": Fluent marks pages the way a reader annotates a book.
+- Words: new words get a dotted blue underline. Learning words get a highlighter stroke that fades as you learn them. Known words are left alone.
+- Text: interface text uses Atkinson Hyperlegible Next (OFL), bundled with the extension so no font is fetched from the web. Text in the language you're learning is always set in a serif.
+- Shared values: colours and page styles live in `extension/lib/marks.js` (the extension) and `src/App.css` (the options page).
+- Dark mode follows your system unless you choose a theme in Settings.
+
 ## Translation
 
 **Offline first.** Install a dictionary pack for your language (Settings → Dictionaries) and lookups stay on your device. Packs are built from JMdict or Wiktionary with `tools/build-pack.mjs`; see [CONTRIBUTING.md](CONTRIBUTING.md#dictionary-packs). No packs are hosted yet, so you build the file yourself.
@@ -103,7 +111,7 @@ Optional environment variables (Vite, set in `.env.local`):
 | `src/engine/` | Language plugins, word statuses, difficulty, mixing, dictionary packs, IndexedDB storage (no React) |
 | `src/services/` | Translation pipeline, app-facing storage, pronunciation, speech-to-text |
 | `src/lib/wordDatabase.js` | Older word lookup used by the dictionary's translation cache |
-| `config/` | Languages, fonts, translation providers |
+| `config/` | Languages, translation providers, suggested reading |
 
 ## Contributing
 

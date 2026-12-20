@@ -5,9 +5,44 @@ import { MSG, send } from "../../lib/messages"
 import { originPattern, siteOrigin } from "../../lib/sites"
 import reading from "@config/reading.json"
 import { suggestReading } from "@/engine/reading.js"
+import "@fontsource-variable/atkinson-hyperlegible-next"
 import "./style.css"
 
-const BAND_LABEL = { easy: "Easy", comfortable: "Comfortable", challenging: "Challenging", hard: "Hard" }
+const BAND_LINE = { easy: "An easy read.", comfortable: "A comfortable read.", challenging: "A challenging read.", hard: "A hard read, for now." }
+
+// the page as a strip of the marks Fluent puts on it: known (ink), learning (highlighter), new (dotted blue)
+function PageBar({ stats }) {
+  const known = Math.round(stats.knownRatio * 100)
+  const learning = Math.round((stats.learningRatio || 0) * 100)
+  const fresh = Math.max(0, 100 - known - learning)
+  return (
+    <section className="page" aria-label="Words on this page">
+      <div className="bar" role="img" aria-label={`${known}% known, ${learning}% learning, ${fresh}% new`}>
+        <span className="k" style={{ flexGrow: known }} />
+        <span className="l" style={{ flexGrow: learning }} />
+        <span className="n" style={{ flexGrow: fresh }} />
+      </div>
+      <p>
+        You know <b>{known}%</b> of the words on this page{stats.unknownWords ? <>; <b>{stats.unknownWords}</b> {stats.unknownWords === 1 ? "is" : "are"} new to you</> : null}. {BAND_LINE[stats.band] || ""}
+      </p>
+      <ul className="legend" aria-hidden="true"><li className="k">known</li><li className="l">learning</li><li className="n">new</li></ul>
+    </section>
+  )
+}
+
+// small radio group that looks like a segmented control
+function Choice({ name, value, options, onChange, label }) {
+  return (
+    <div className="choice" role="radiogroup" aria-label={label}>
+      {options.map(([v, text]) => (
+        <label key={v} className={value === v ? "on" : ""}>
+          <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} />
+          {text}
+        </label>
+      ))}
+    </div>
+  )
+}
 
 function Switch({ checked, onChange, disabled, label }) {
   return (
@@ -117,18 +152,19 @@ function Popup() {
   }
 
   return (
-    <div className="wrap">
-      <div className="top">
+    <main className="wrap">
+      <header className="top">
         <img src="/icon/32.png" alt="" />
         <strong>Fluent</strong>
-      </div>
+        {origin && <span className="site" title={origin}>{origin.replace(/^https?:\/\//, "")}</span>}
+      </header>
       {site === undefined ? (
         <p className="muted">Loading…</p>
       ) : !origin ? (
         <p className="muted">Fluent can't run on this page. Open a website to use it.</p>
       ) : (
         <>
-          <div className="site">{origin}</div>
+          {site && site.mode !== "immersion" && stats?.totalWords ? <PageBar stats={stats} /> : null}
           <div className="row">
             <div>
               On this site
@@ -137,26 +173,19 @@ function Popup() {
             <Switch checked={Boolean(site)} disabled={busy} onChange={toggleSite} label="Enable Fluent on this site" />
           </div>
           {site && (
-            <div className="row">
-              <label htmlFor={`${uid}-mode`}>
+            <div className="row stack">
+              <div>
                 Mode
                 <small>{site.mode === "immersion" ? "Words you are learning appear in this English page" : "This page is in the language you are learning"}</small>
-              </label>
-              <select id={`${uid}-mode`} value={site.mode || "read"} onChange={(e) => updateAndReload({ mode: e.target.value })}>
-                <option value="read">Reading</option>
-                <option value="immersion">Immersion</option>
-              </select>
+              </div>
+              <Choice name={`${uid}-mode`} label="Mode" value={site.mode || "read"} onChange={(mode) => updateAndReload({ mode })} options={[["read", "Reading"], ["immersion", "Immersion"]]} />
             </div>
           )}
           {site?.mode === "immersion" && (
             <>
-              <div className="row">
-                <label htmlFor={`${uid}-density`}>How often<small>Swap a word every few sentences, or more</small></label>
-                <select id={`${uid}-density`} value={site.density || "medium"} onChange={(e) => updateAndReload({ density: e.target.value })}>
-                  <option value="low">Rarely</option>
-                  <option value="medium">Sometimes</option>
-                  <option value="high">Often</option>
-                </select>
+              <div className="row stack">
+                <div>How often<small>How many of your words appear on the page</small></div>
+                <Choice name={`${uid}-density`} label="How often" value={site.density || "medium"} onChange={(density) => updateAndReload({ density })} options={[["low", "Rarely"], ["medium", "Sometimes"], ["high", "Often"]]} />
               </div>
               {stats?.mode === "immersion" && (
                 <p className="muted" data-testid="swaps">
@@ -174,24 +203,16 @@ function Popup() {
                 </div>
                 <Switch checked={Boolean(site.english)} onChange={toggleEnglish} label="English support" />
               </div>
-              {stats?.totalWords ? (
-                <div className="stats">
-                  <div><b>{Math.round(stats.knownRatio * 100)}%</b><span>known</span></div>
-                  <div><b>{stats.unknownWords}</b><span>new words</span></div>
-                  <div><b>{BAND_LABEL[stats.band] || "–"}</b><span>level</span></div>
-                </div>
-              ) : (
-                <p className="muted">No words found on this page yet.</p>
-              )}
-              {aiOn && <button type="button" className="link" onClick={rewrite} title="Select text on the page first">Rewrite selection at my level (AI)</button>}
+              {!stats?.totalWords && <p className="muted">No words found on this page yet.</p>}
+              {aiOn && <button type="button" className="ghost" onClick={rewrite} title="Select text on the page first">Rewrite selection at my level (AI)</button>}
             </>
           )}
         </>
       )}
-      {error && <div className="error">{error}</div>}
+      {error && <p className="error" role="alert">{error}</p>}
       <Reading />
-      <button type="button" className="link" onClick={() => browser.runtime.openOptionsPage()}>Saved words &amp; flashcards</button>
-    </div>
+      <button type="button" className="primary" onClick={() => browser.runtime.openOptionsPage()}>Saved words and flashcards</button>
+    </main>
   )
 }
 

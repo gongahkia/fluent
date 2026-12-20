@@ -16,9 +16,7 @@ export const TARGET_LANGUAGE_OPTIONS = Object.values(LANGUAGES)
 const LearningTab = ({ formData, handleInputChange, showIntermediateModeToggle = false }) => {
   return (
     <div className="space-y-6">
-      {/* Language Settings */}
       <div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Language Settings</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <label className="block text-sm font-medium text-gray-700">
@@ -27,7 +25,7 @@ const LearningTab = ({ formData, handleInputChange, showIntermediateModeToggle =
                 name="nativeLanguage"
                 value={formData.nativeLanguage}
                 onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-400 focus:border-transparent"
+                className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-ink-blue focus:border-transparent"
               >
                 {NATIVE_LANGUAGE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value} disabled={opt.disabled}>
@@ -44,7 +42,7 @@ const LearningTab = ({ formData, handleInputChange, showIntermediateModeToggle =
                 name="targetLanguage"
                 value={formData.targetLanguage}
                 onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-400 focus:border-transparent"
+                className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-ink-blue focus:border-transparent"
               >
                 {TARGET_LANGUAGE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value} disabled={opt.disabled} title={opt.tierDescription}>
@@ -63,7 +61,7 @@ const LearningTab = ({ formData, handleInputChange, showIntermediateModeToggle =
               name="learningLevel"
               value={formData.learningLevel}
               onChange={handleInputChange}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-ink-blue focus:border-transparent"
             >
               <option value="1">Beginner</option>
               <option value="2">Intermediate</option>
@@ -75,11 +73,11 @@ const LearningTab = ({ formData, handleInputChange, showIntermediateModeToggle =
         </div>
 
         {showIntermediateModeToggle && (
-          <div className="mt-6 rounded-lg border border-orange-200 bg-orange-50/50 p-4">
+          <div className="mt-8 border-t border-gray-200 pt-6">
             <label className="flex items-start justify-between gap-4">
               <div>
                 <span className="block text-sm font-semibold text-gray-900">
-                  Intermediate Learner Mode
+                  Hide English until asked
                 </span>
                 <span className="mt-1 block text-sm text-gray-600">
                   Show Japanese first and reveal English only when you request it.
@@ -90,7 +88,7 @@ const LearningTab = ({ formData, handleInputChange, showIntermediateModeToggle =
                 name="intermediateMode"
                 checked={Boolean(formData.intermediateMode)}
                 onChange={handleInputChange}
-                className="mt-1 h-4 w-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                className="mt-1 h-4 w-4 rounded border-gray-300 accent-orange-600 focus:ring-ink-blue"
               />
             </label>
           </div>

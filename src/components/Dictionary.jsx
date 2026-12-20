@@ -12,7 +12,7 @@ import {
   Trash2,
 } from "lucide-react"
 import { useEffect, useId, useState } from "react"
-import { getLanguageByName, getLevelColor, getLevelName } from "@config/languages"
+import { getLanguageByName } from "@config/languages"
 import { PronunciationButton } from "./ui/PronunciationButton"
 import { exportAnkiDeck } from "@/services/ankiExport.js"
 
@@ -263,13 +263,13 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
   return (
     <div className="max-w-6xl mx-auto">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-end justify-between gap-4 mb-6">
         <div className="text-left">
-          <h1 className="text-2xl font-bold text-gray-900">
-            Saved Words
+          <h1 className="text-[28px] leading-tight font-bold text-gray-900">
+            Saved words
           </h1>
-          <p className="text-sm text-gray-600">
-            {stats.total} words
+          <p className="mt-1 text-gray-600">
+            {stats.total === 1 ? "1 word" : `${stats.total} words`} in {targetLanguage}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -277,7 +277,7 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
             <div className="relative export-dropdown">
               <button type="button"
                 onClick={() => setShowExportDropdown(!showExportDropdown)}
-                className="flex items-center gap-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 text-sm bg-white border border-gray-300 rounded hover:bg-gray-50 transition-colors"
                 title="Export"
               >
                 <Download className="w-4 h-4" />
@@ -286,7 +286,7 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
               </button>
 
               {showExportDropdown && (
-                <div className="absolute right-0 mt-2 w-32 bg-white border border-gray-300 rounded-lg shadow-lg z-10">
+                <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded shadow-[0_12px_32px_rgba(27,34,51,.14)] z-10 py-1">
                   <button type="button"
                     onClick={exportCSV}
                     className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors rounded-t-lg"
@@ -324,7 +324,7 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
             {onOpenPractice && (
               <button type="button"
                 onClick={onOpenPractice}
-                className="flex items-center gap-1 px-3 py-2 text-sm bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors"
+                className="flex items-center gap-1.5 px-4 py-2 text-sm font-semibold bg-orange-600 text-white rounded hover:bg-orange-700 transition-colors"
                 title="Practice Quiz"
               >
                 <Shuffle className="w-4 h-4" />
@@ -335,7 +335,7 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
         </div>
 
         {/* Search and Filters */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
+        <div className="border-y border-gray-200 py-3 mb-2">
           <div className="flex flex-col md:flex-row gap-4">
             {/* Search */}
             <div className="flex-1 relative">
@@ -345,21 +345,21 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search words..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-ink-blue focus:border-transparent"
               />
             </div>
 
             {/* Sort */}
             <div className="flex items-center gap-2">
-              <span className="text-sm text-gray-600 whitespace-nowrap">Sort:</span>
+              <span className="text-sm text-gray-600 whitespace-nowrap">Sort</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 className="text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white"
               >
-                <option value="date">Recently Added</option>
+                <option value="date">Recently added</option>
                 <option value="alphabetical">A-Z ({targetLanguage})</option>
-                <option value="level">Difficulty Level</option>
+                <option value="level">Difficulty</option>
                 <option value="mastery">Mastery</option>
               </select>
             </div>
@@ -367,8 +367,9 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
             {/* Filter Toggle */}
             <button type="button"
               onClick={() => setShowFilters(!showFilters)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${
-                showFilters ? 'bg-orange-100 text-orange-700' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              aria-expanded={showFilters}
+              className={`flex items-center gap-2 px-3 py-2 rounded text-sm transition-colors ${
+                showFilters ? 'bg-gray-100 text-gray-900 font-semibold' : 'text-gray-700 hover:bg-gray-50'
               }`}
             >
               <Filter className="w-4 h-4" />
@@ -424,28 +425,22 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
         ) : null}
 
         {/* Dictionary Words */}
-        <div className="space-y-3">
+        <div className="divide-y divide-gray-200 border-b border-gray-200">
           {sortedWords.length === 0 && userDictionary.length === 0 ? (
             /* Empty state with helpful message */
-            <div className="bg-white rounded-lg border border-gray-200 p-12 text-center animate-fadeIn">
-              <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <BookOpen className="w-8 h-8 text-orange-600" />
-              </div>
+            <div className="py-16 max-w-md">
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Start Building Your Vocabulary
+                No saved words yet
               </h3>
-              <p className="text-gray-600 mb-4">
-                Words you save while reading will appear here
-              </p>
-              <p className="text-sm text-gray-500">
-                Saved words will appear here for easy review and practice
+              <p className="text-gray-600">
+                Open a page in {targetLanguage}, turn Fluent on from the toolbar, click a word and choose <strong className="font-semibold text-gray-900">Save to my words</strong>. It appears here with the sentence you found it in, ready to practise.
               </p>
             </div>
           ) : sortedWords.length === 0 ? (
             /* No results for current filters */
-            <div className="bg-white rounded-lg border border-gray-200 p-8 text-center animate-fadeIn">
+            <div className="py-10">
               <p className="text-gray-600">
-                No words match your current filters. Try adjusting your search or filters.
+                No words match this search or filter. Clear the search box or change the filters to see more.
               </p>
             </div>
           ) : (
@@ -453,7 +448,7 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
             sortedWords.map((word) => (
             <div
               key={word.id}
-              className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
+              className="bg-white"
             >
               {editingWord === word.id ? (
                 /* Edit Mode */
@@ -556,12 +551,12 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                 </div>
               ) : (
                 /* View Mode */
-                <div className="p-4">
+                <div className="py-5 px-1">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-2">
                         <div className="flex items-center gap-2">
-                          <div className="text-2xl font-bold text-gray-900">
+                          <div className="tl text-[28px] leading-tight text-gray-900" lang={languageConfig.id}>
                             {word[langFields.word] || word.japanese}
                           </div>
                           <PronunciationButton
@@ -570,22 +565,17 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                             size="sm"
                           />
                         </div>
-                        <div className="text-lg text-gray-600">
+                        <div className="tl text-base text-gray-600" lang={languageConfig.id}>
                           {word[langFields.reading] || word.hiragana}
                         </div>
-                        <span
-                          className={`px-2 py-1 rounded-full text-white text-xs font-medium ${getLevelColor(languageConfig.id, word.level)}`}
-                        >
-                          {getLevelName(languageConfig.id, word.level)}
-                        </span>
                         {word.reviewData && word.reviewData.interval >= 21 && (
-                          <span className="px-2 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-medium">
-                            Mature
+                          <span className="text-xs text-gray-600 border border-gray-300 rounded px-1.5 py-0.5" title="Due again in three weeks or more">
+                            Well learned
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-2 mb-2">
-                        <div className="text-lg text-gray-800 font-medium">
+                        <div className="text-[17px] text-gray-900">
                           {word[langFields.meaning] || word.english}
                         </div>
                         <PronunciationButton
@@ -594,6 +584,9 @@ const Dictionary = ({ userDictionary, onRemoveWord, onUpdateWord, userProfile, o
                           size="sm"
                         />
                       </div>
+                      {word.example && expandedWord !== word.id && (
+                        <p className="tl mt-1 mb-2 border-l-2 border-marker pl-3 text-gray-700" lang={languageConfig.id}>{cleanExampleText(word.example)}</p>
+                      )}
                       {word.tags && word.tags.length > 0 && (
                         <div className="flex gap-1 flex-wrap mb-2">
                           {word.tags.map((tag) => (

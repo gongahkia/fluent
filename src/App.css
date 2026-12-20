@@ -3,9 +3,38 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Fluent "marginalia" palette: blue-black ink on cool paper, the logo's ribbon orange, highlighter for words being learned.
+   Tailwind's gray and orange scales are remapped so every existing utility follows it. */
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", sans-serif; /* interface */
+  --font-serif: "Noto Serif CJK JP", "Noto Serif JP", "Source Han Serif", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif", "Iowan Old Style", Georgia, serif; /* the language being learned */
+  --color-gray-50: #F5F6F8;
+  --color-gray-100: #EDEFF3;
+  --color-gray-200: #DCE0E7;
+  --color-gray-300: #C4CAD5;
+  --color-gray-400: #8F98A9;
+  --color-gray-500: #646D80;
+  --color-gray-600: #4B5468;
+  --color-gray-700: #363F52;
+  --color-gray-800: #252D3F;
+  --color-gray-900: #1B2233;
+  --color-gray-950: #121722;
+  --color-orange-50: #FFF4EE;
+  --color-orange-100: #FFE6D8;
+  --color-orange-200: #FFCBAF;
+  --color-orange-300: #FFA67F;
+  --color-orange-400: #FF7A45;
+  --color-orange-500: #FF5017; /* logo ribbon: marks and fills without text */
+  --color-orange-600: #C93A0B; /* buttons and links: 5.1:1 with white */
+  --color-orange-700: #A8300A;
+  --color-orange-800: #852709;
+  --color-orange-900: #6B220B;
+  --color-marker: rgb(255 150 80); /* highlighter */
+  --color-ink-blue: #2E55D6; /* new words */
+  --radius: 0.25rem;
+}
+
 @theme inline {
-  /* Font variables are loaded dynamically from src/config/fonts.json */
-  /* --font-sans, --font-japanese are injected by src/utils/fontLoader.js */
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -45,25 +74,24 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.98 0.01 40);
-  --foreground: oklch(0.25 0.04 30);
+  --background: #FFFFFF;
+  --foreground: #1B2233;
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.25 0.04 30);
+  --card-foreground: #1B2233;
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.25 0.04 30);
-  --primary: oklch(0.55 0.18 35);
+  --popover-foreground: #1B2233;
+  --primary: #C93A0B;
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.68 0.12 45);
   --secondary-foreground: oklch(0.99 0 0);
-  --muted: oklch(0.95 0.01 40);
-  --muted-foreground: oklch(0.5 0.03 35);
+  --muted: #F5F6F8;
+  --muted-foreground: #4B5468;
   --accent: oklch(0.65 0.16 38);
   --accent-foreground: oklch(0.99 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.88 0.02 40);
-  --input: oklch(0.88 0.02 40);
-  --ring: oklch(0.6 0.18 35);
+  --border: #DCE0E7;
+  --input: #DCE0E7;
+  --ring: #2E55D6;
   --chart-1: oklch(0.55 0.18 35);
   --chart-2: oklch(0.65 0.16 38);
   --chart-3: oklch(0.68 0.12 45);
@@ -81,11 +109,11 @@
 
 .dark {
   /* Neutral dark palette (keep Fluent's orange accents via primary/accent) */
-  --background: oklch(0.18 0 0);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(0.22 0 0);
+  --background: #121722;
+  --foreground: #E8EBF2;
+  --card: #171C27;
   --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.22 0 0);
+  --popover: #171C27;
   --popover-foreground: oklch(0.97 0 0);
 
   /* Orange accent stays */
@@ -93,13 +121,13 @@
   --primary-foreground: oklch(0.18 0 0);
   --secondary: oklch(0.52 0.02 260);
   --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.26 0 0);
-  --muted-foreground: oklch(0.82 0 0);
+  --muted: #1F2533;
+  --muted-foreground: #A9B1C2;
   --accent: oklch(0.72 0.16 40);
   --accent-foreground: oklch(0.18 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.32 0 0);
-  --input: oklch(0.32 0 0);
+  --border: #2E3647;
+  --input: #2E3647;
   --ring: oklch(0.68 0.18 38);
   --chart-1: oklch(0.68 0.18 38);
   --chart-2: oklch(0.72 0.16 40);
@@ -125,18 +153,21 @@
   }
 
   /* Language-specific font application */
-  :lang(ja),
-  [lang="ja"],
-  .lang-ja {
-    font-family: var(--font-japanese);
-  }
+  .tl { font-family: var(--font-serif); } /* target-language text is always set in serif */
 }
+
+/* unlayered on purpose: Chrome gives extension pages its own body font rule, which beats anything inside @layer */
+body { font-family: var(--font-sans); }
 
 /* Make legacy gray/white utility usage follow the app theme.
    This must live in the utilities layer to override Tailwind's generated utilities. */
 @layer utilities {
   .dark {
     color-scheme: dark;
+    /* gray scale inverted, so every gray utility (text, border, divide, arbitrary var()) follows the theme */
+    --color-gray-50: #1F2533; --color-gray-100: #252C3B; --color-gray-200: #2E3647; --color-gray-300: #3D4659;
+    --color-gray-400: #6B7488; --color-gray-500: #8A93A6; --color-gray-600: #A9B1C2; --color-gray-700: #C3CAD7;
+    --color-gray-800: #D6DBE5; --color-gray-900: #E8EBF2; --color-gray-950: #F3F5F9;
   }
 
   /* Form controls */
@@ -165,57 +196,13 @@
     color: var(--foreground);
   }
 
-  .dark .bg-white {
+  .dark .text-orange-600, .dark .text-orange-700, .dark .hover\:text-orange-600:hover { color: #FF8A5C !important; } /* ribbon-text for dark */
+  .dark .text-ink-blue { color: #8FA8FF !important; }
+
+  .dark .bg-white, .dark .bg-white\/95 {
     background-color: var(--card) !important;
   }
-
-  .dark .bg-gray-50 {
-    background-color: var(--background) !important;
-  }
-
-  .dark .bg-gray-100 {
-    background-color: var(--muted) !important;
-  }
-
-  .dark .bg-gray-200 {
-    background-color: var(--muted) !important;
-  }
-
-  .dark .border-gray-200 {
-    border-color: var(--border) !important;
-  }
-
-  .dark .border-gray-300 {
-    border-color: var(--border) !important;
-  }
-
-  .dark .text-gray-900 {
-    color: var(--foreground) !important;
-  }
-
-  .dark .text-gray-800 {
-    color: var(--foreground) !important;
-  }
-
-  .dark .text-gray-700 {
-    color: var(--foreground) !important;
-  }
-
-  .dark .text-gray-600 {
-    color: var(--muted-foreground) !important;
-  }
-
-  .dark .text-gray-500 {
-    color: var(--muted-foreground) !important;
-  }
-
-  .dark .hover\:bg-gray-100:hover {
-    background-color: var(--muted) !important;
-  }
-
-  .dark .hover\:bg-gray-50:hover {
-    background-color: var(--muted) !important;
-  }/* Word highlight readability (light highlight background needs dark text) */
+  /* Word highlight readability (light highlight background needs dark text) */
   .dark .fluent-word-lightbg {
     color: var(--background) !important;
   }

@@ -7,7 +7,7 @@ const LOCAL_USER = { id: 'local', uid: 'local', name: 'You' }
 const DEFAULT_PROFILE = {
   name: 'You',
   targetLanguage: 'Japanese',
-  settings: { appearance: { theme: 'light' } },
+  settings: { appearance: { theme: 'auto' } },
 }
 
 const AuthContext = createContext({})
@@ -26,7 +26,7 @@ export const AuthProvider = ({ children }) => {
     ;(async () => {
       const result = await getUserProfile(LOCAL_USER.id)
       if (result.success) {
-        setUserProfile({ ...result.data, settings: { appearance: { theme: result.data.settings?.appearance?.theme || 'light' }, ...result.data.settings } })
+        setUserProfile({ ...result.data, settings: { appearance: { theme: result.data.settings?.appearance?.theme || 'auto' }, ...result.data.settings } })
       } else {
         const created = await createUserProfile(LOCAL_USER.id, DEFAULT_PROFILE)
         setUserProfile(created.success ? created.data : DEFAULT_PROFILE)

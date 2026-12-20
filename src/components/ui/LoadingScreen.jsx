@@ -65,12 +65,12 @@ const goofyLoadingWords = [
  *
  * @param {Object} props
  * @param {Function} props.onLoadingComplete - Callback function when loading completes
- * @param {number} props.duration - Duration in milliseconds (default: 3000)
+ * @param {number} props.duration - Duration in milliseconds (default: 700)
  * @param {boolean} props.showText - Whether to show animated text below spinner (default: false)
  */
 export default function LoadingScreen({
   onLoadingComplete,
-  duration = 3000,
+  duration = 700, // a brief look at the wordmark, not a wait
   showText = false,
 }) {
   const [isVisible, setIsVisible] = useState(true);
