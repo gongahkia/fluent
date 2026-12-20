@@ -66,3 +66,6 @@ jspm_packages/
 .wxt
 test-results
 playwright-report
+
+# Claude
+.claude/
